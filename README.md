@@ -2,6 +2,9 @@
 
 Tienda online editorial para **Perfumería Azul**, creada a partir de la base Next.js de S&E Piel Bonita y rediseñada por completo con el logotipo proporcionado. El proyecto fue refactorizado para perfumería: nueva identidad visual, catálogo propio, experiencia de descubrimiento olfativo, bolsa de compras y checkout asistido por WhatsApp.
 
+**Demo pública:** [perfumeria-azul.vercel.app](https://perfumeria-azul.vercel.app)  
+**Repositorio:** [github.com/emanuelmonroy2003/perfumeria-azul](https://github.com/emanuelmonroy2003/perfumeria-azul)
+
 ## Vista general
 
 - **Inicio editorial** con el logotipo original, frasco Azul Nº 01 y dirección de arte marfil, azul tinta y oro viejo.
@@ -104,6 +107,8 @@ Las ilustraciones de producto son SVG originales del proyecto; no se usaron foto
 ## Despliegue
 
 El proyecto está preparado para Vercel (framework Next.js, build `next build`). Las variables públicas se configuran en el proyecto de Vercel para Production, Preview y Development. El repositorio no contiene tokens, credenciales ni archivos `.env.local`.
+
+El proyecto de Vercel está conectado al repositorio de GitHub: cada push a `main` genera un nuevo despliegue de producción. La variable `NEXT_PUBLIC_SITE_URL` de producción apunta a `https://perfumeria-azul.vercel.app`.
 
 Para publicar manualmente desde la CLI de Vercel:
 
