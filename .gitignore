@@ -1,0 +1,12 @@
+node_modules
+.next
+.env.local
+.env*.local
+.vercel
+.pnpm-store
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+.screenshots
+.pw
+.engram

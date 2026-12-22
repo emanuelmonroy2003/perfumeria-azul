@@ -1,0 +1,7 @@
+.git
+.pw
+.screenshots
+.env*
+README.md
+supabase-setup.sql
+*.log
