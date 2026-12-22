@@ -236,6 +236,7 @@ export default function Storefront() {
   }, [family, query, sort]);
 
   const openDetail = useCallback((product: Product) => {
+    setToast(null);
     setDetail(product);
     setDetailOptionId(getDefaultOption(product).id);
     setDetailQty(1);
@@ -391,7 +392,7 @@ export default function Storefront() {
   const activeOption = detail ? findOption(detail, detailOptionId) || getDefaultOption(detail) : null;
 
   return (
-    <div className="siteShell">
+    <div className="siteShell" data-hydrated={cartReady ? "true" : "false"}>
       <a className="skipLink" href="#coleccion">
         Ir a la colección
       </a>
@@ -436,6 +437,7 @@ export default function Storefront() {
               type="button"
               className="bagButton"
               onClick={() => {
+                setToast(null);
                 setOrder(null);
                 setCartStep("bag");
                 setCartOpen(true);
@@ -451,7 +453,10 @@ export default function Storefront() {
             <button
               type="button"
               className="headerIconBtn mobileMenuBtn"
-              onClick={() => setMenuOpen(true)}
+              onClick={() => {
+                setToast(null);
+                setMenuOpen(true);
+              }}
               aria-label="Abrir menú"
             >
               <Menu size={22} />
