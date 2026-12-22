@@ -10,6 +10,7 @@ import {
   Loader2,
   RefreshCw,
   TrendingUp,
+  Truck,
   Users,
   Wallet,
 } from "lucide-react";
@@ -268,6 +269,22 @@ export default function AdminReportsPanel({ onOpenCustomers, onOpenProducts }: R
               <strong>{formatPrice(report.inventoryValue)}</strong>
               <p>{report.inventoryUnits} unidades · {report.inventoryProducts} productos · {report.lowStock} con stock bajo</p>
             </article>
+            <article className="adminStatCard">
+              <div className="adminStatTop">
+                <span>Compras del período</span>
+                <div className="adminStatIcon blue"><Truck size={18} /></div>
+              </div>
+              <strong>{formatPrice(report.purchasesTotal)}</strong>
+              <p>{report.purchasesCount} compra(s) confirmada(s) por fecha de compra</p>
+            </article>
+            <article className="adminStatCard">
+              <div className="adminStatTop">
+                <span>Proveedores del período</span>
+                <div className="adminStatIcon gold"><Users size={18} /></div>
+              </div>
+              <strong>{report.purchasesBySupplier.length}</strong>
+              <p>proveedores con compras confirmadas</p>
+            </article>
           </div>
 
           {(report.itemsWithoutCost > 0 || report.productsWithoutCost > 0) && (
@@ -429,6 +446,47 @@ export default function AdminReportsPanel({ onOpenCustomers, onOpenProducts }: R
                 ))}
               </div>
             )}
+          </section>
+
+          <section className="adminPanel adminReportPanelFull">
+            <div className="adminPanelHead">
+              <div>
+                <span>ABASTECIMIENTO DEL PERÍODO</span>
+                <h2>Compras y proveedores</h2>
+              </div>
+              <small className="adminPanelMeta">{report.purchasesCount} compra(s) · {formatPrice(report.purchasesTotal)}</small>
+            </div>
+            {report.purchasesList.length === 0 ? (
+              <p className="adminHintText">No hay compras confirmadas en este período. Registra y confirma compras desde Compras.</p>
+            ) : (
+              <div className="adminReportPurchases">
+                <div className="adminPurchaseSupplierBreakdown">
+                  <span className="adminReportSubtitle">POR PROVEEDOR</span>
+                  {report.purchasesBySupplier.map((supplier) => (
+                    <div key={supplier.supplier}>
+                      <span>{supplier.supplier}</span>
+                      <small>{supplier.count} compra(s)</small>
+                      <strong>{formatPrice(supplier.total)}</strong>
+                    </div>
+                  ))}
+                </div>
+                <div className="adminPurchasesListReport">
+                  <div className="isHeader"><span>Fecha compra</span><span>Compra / proveedor</span><span>Unidades</span><span>Valor</span></div>
+                  {report.purchasesList.map((purchase) => (
+                    <div key={purchase.id}>
+                      <span>{formatDay(purchase.purchasedAt)}</span>
+                      <span>
+                        <b>{purchase.number}</b>
+                        <small>{purchase.supplier}{purchase.note ? ` · ${purchase.note}` : ""}</small>
+                      </span>
+                      <span>{purchase.itemsCount} u</span>
+                      <strong>{formatPrice(purchase.total)}</strong>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            <p className="adminReportFootnote">Se muestran compras confirmadas según su fecha de compra. Son adquisiciones de inventario: no son gastos operativos ni reemplazan el costo de ventas.</p>
           </section>
 
           <div className="adminReportTwoCols">

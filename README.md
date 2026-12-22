@@ -9,14 +9,16 @@ Tienda online editorial para **Perfumería Azul**, creada a partir de la base Ne
 ## Funcionalidades
 
 - **Inicio editorial** con el logotipo original, frasco Azul Nº 01 y dirección de arte marfil, azul tinta y oro viejo.
-- **Colección dinámica** cargada desde Vercel Blob: filtros por familia, búsqueda por nombre o nota, orden por precio y fichas con pirámide olfativa.
+- **Colección dinámica** cargada desde Vercel Blob: filtros por familia, **categorías y subcategorías administrables**, búsqueda por nombre o nota, orden por precio y fichas con pirámide olfativa.
 - **Test “Encuentra tu aroma”** de tres preguntas con recomendación personalizada.
 - **Bolsa persistente** en `localStorage` y validación de stock.
 - **Pedidos reales** registrados en el servidor con código `AZ-AAMMDD-XXXX`. El precio y el total se calculan en el servidor; el navegador no puede alterarlos.
 - **WhatsApp configurable desde el panel**: el cliente recibe un enlace `wa.me` con el resumen del pedido. Si no hay número configurado, puede elegir el contacto dentro de WhatsApp.
-- **Panel `/admin`** protegido con contraseña: resumen, pedidos, clientes/cartera, informes, productos y ajustes.
+- **Panel `/admin`** protegido con contraseña: resumen, pedidos, clientes/cartera, informes, productos, categorías, compras y ajustes.
 - **Clientes y cartera:** ficha por cliente, compras acumuladas, abonos parciales o totales, saldo pendiente, cuentas de cobro, formas de pago, edades de cartera y estado de cuenta.
 - **Informe de reportes:** períodos rápidos y **rango personalizado Desde/Hasta**; ventas confirmadas, cobros, cartera, ticket promedio, costo de ventas, ganancia bruta estimada, margen, productos más vendidos y detalle de pagos.
+- **Categorías y subcategorías:** árbol de clasificación propio con alta, edición y eliminación protegida; cada producto se asigna desde su editor y la tienda filtra por ambos niveles.
+- **Compras y proveedores:** borradores con varias presentaciones, confirmación que suma stock y actualiza el costo, reversión que restaura existencias y costo anterior cuando corresponde, e informe de compras confirmadas por proveedor.
 - **Inventario**: confirmar un pedido descuenta las unidades de la presentación elegida; cancelar un pedido confirmado las repone.
 - **Diseño responsive** en tienda y panel; navegación móvil, modales y foco visible.
 - **Páginas legales** base: privacidad, términos y condiciones, cambios y devoluciones.
@@ -104,10 +106,12 @@ Rutas principales:
 | Sección | Qué permite |
 | --- | --- |
 | Resumen | Productos publicados, inventario total, pedidos pendientes, ventas confirmadas, pedidos recientes y stock bajo. |
-| Productos | Crear, editar, ocultar/publicar y eliminar fragancias. Editar notas, presentaciones, precios, **costo opcional**, stock, etiquetas, imagen y orden. |
+| Productos | Crear, editar, ocultar/publicar y eliminar fragancias. Editar notas, presentaciones, precios, **costo opcional**, stock, etiquetas, imagen, orden, **categoría y subcategoría**. |
+| Categorías | Crear, editar y eliminar categorías y subcategorías. El borrado se bloquea si hay productos o subcategorías asociadas; mover una subcategoría mueve sus productos. |
+| Compras | Registrar compras por proveedor con fecha, factura opcional, notas y varias presentaciones. Guardar borrador, editar, confirmar, revertir y eliminar solo borradores. |
 | Pedidos | Ver datos de entrega y artículos; confirmar (descuenta stock), marcar entregado o cancelar (si no hay abonos; repone stock si estaba confirmado). |
 | Clientes | Ficha e historial del cliente, cuentas por cobrar, registro y eliminación de abonos, medios de pago y estado de cuenta. |
-| Informes | Ventas, cobros y cartera por rango de fechas personalizado; ganancia bruta, margen y productos top. |
+| Informes | Ventas, cobros, cartera y **compras confirmadas** por rango de fechas personalizado; ganancia bruta, margen, proveedores y productos top. |
 | Ajustes | WhatsApp, anuncios y **cuentas de cobro** (caja, Nequi, banco, tarjeta, otro). |
 
 ### Seguridad
@@ -127,7 +131,8 @@ Rutas principales:
 ```text
 Vercel Blob privado (AZUL_DATA_READ_WRITE_TOKEN)
 └── data/database.json       Documento único con productos, ajustes, clientes,
-                            pedidos, pagos (abonos) y cuentas de cobro
+                            pedidos, pagos (abonos), cuentas de cobro,
+                            categorías, subcategorías y compras
 
 Vercel Blob público (AZUL_MEDIA_READ_WRITE_TOKEN)
 └── productos/…              Fotografías subidas desde el panel
@@ -138,6 +143,16 @@ Vercel Blob público (AZUL_MEDIA_READ_WRITE_TOKEN)
 - Los archivos semilla de `lib/catalog.ts` solo se usan para la primera siembra del Blob o como respaldo si el almacenamiento no está disponible.
 - La bolsa del cliente sigue viviendo en `localStorage`; al crear un pedido se guarda el cliente por teléfono, se vincula el pedido y se registra el abono solo cuando el administrador lo captura.
 - No se procesan pagos en línea. La forma de pago, el envío y la disponibilidad se confirman por WhatsApp.
+- La primera apertura sobre una base anterior crea la categoría semilla **Perfumería** con las cinco subcategorías de familias olfativas y asigna los productos existentes según su familia. Las migraciones no borran los archivos antiguos.
+
+## Flujo de compras
+
+1. En `/admin` → Categorías se crean los grupos y subgrupos; en Productos se asigna a cada fragancia su categoría y subcategoría. La tienda muestra esos filtros solo cuando hay productos activos en ellos.
+2. En `/admin` → Compras pulsa **Nueva compra**, elige proveedor, fecha, factura y notas, y añade una o más presentaciones con cantidad y costo unitario.
+3. **Guardar borrador** no modifica inventario ni costos. Un borrador puede editarse o eliminarse.
+4. **Confirmar compra** suma las cantidades al stock y guarda el costo unitario como nuevo costo de cada presentación. Guarda el costo anterior para poder revertir.
+5. **Revertir compra** solo se permite si hay stock suficiente para descontar lo recibido; restaura el stock y el costo anterior si este no fue reemplazado por una compra posterior. La compra vuelve a borrador y puede corregirse y confirmarse de nuevo.
+6. Los informes incluyen las compras **confirmadas** cuya fecha de compra cae en el rango, agrupadas por proveedor. Son adquisiciones de inventario: no se contabilizan como gastos operativos.
 
 ## Flujo de compra
 
@@ -157,18 +172,20 @@ Vercel Blob público (AZUL_MEDIA_READ_WRITE_TOKEN)
 | `app/page.tsx` | Portada dinámica: lee catálogo y ajustes desde Blob |
 | `app/admin/page.tsx` | Panel protegido (Server Component) |
 | `app/admin/login/page.tsx` | Acceso administrativo |
-| `app/api/admin/*` | Login, logout, catálogo, pedidos, clientes, cuentas de cobro, pagos, informes, ajustes y carga de imágenes |
+| `app/api/admin/*` | Login, logout, catálogo, pedidos, clientes, cuentas de cobro, pagos, categorías, subcategorías, compras, informes, ajustes y carga de imágenes |
 | `app/api/orders/route.ts` | Creación y validación de pedidos públicos |
 | `app/globals.css` | Sistema visual de la tienda |
 | `app/admin/admin.css` | Sistema visual del panel |
 | `components/Storefront.tsx` | Catálogo, bolsa, checkout y modal de producto |
 | `components/AromaQuiz.tsx` | Test olfativo |
-| `components/AdminDashboard.tsx` | Resumen, productos, pedidos, ajustes y cuentas de cobro |
+| `components/AdminDashboard.tsx` | Resumen, productos, pedidos, ajustes, cuentas de cobro y navegación de módulos |
 | `components/AdminCustomersPanel.tsx` | Clientes, cartera, estado de cuenta y abonos |
 | `components/AdminReportsPanel.tsx` | Informe con períodos rápidos y rango personalizado |
+| `components/AdminCategoriesPanel.tsx` | Gestor de categorías y subcategorías |
+| `components/AdminPurchasesPanel.tsx` | Compras, proveedores, borradores, confirmación y reversión |
 | `components/AdminLoginForm.tsx` | Formulario de acceso |
 | `lib/catalog.ts` | Tipos, catálogo semilla y utilidades de formato |
-| `lib/store.ts` | Base única en Blob con concurrencia optimista, pedidos, clientes, pagos, stock e informes |
+| `lib/store.ts` | Base única en Blob con concurrencia optimista, pedidos, clientes, pagos, categorías, compras, stock e informes |
 | `lib/auth.ts` | Hash scrypt, firma y verificación de sesión |
 | `scripts/hash-admin-password.mjs` | Utilidad para generar `ADMIN_PASSWORD_HASH` |
 | `public/logo-azul*.png` | Logo original y versiones recortadas/claras |
@@ -177,16 +194,18 @@ Vercel Blob público (AZUL_MEDIA_READ_WRITE_TOKEN)
 
 ## Alcance actual y siguientes fases
 
-Ya están implementadas las prioridades 1 y 2:
+Ya están implementadas las prioridades 1 y 2, además de categorías/subcategorías y compras:
 
 - Clientes y cartera con abonos, cuentas de cobro, eliminación de pagos y estado de cuenta.
 - Informe comercial con fechas rápidas y rango personalizado, costo de ventas y ganancia bruta a partir del costo por presentación.
+- Gestor de categorías y subcategorías con filtros de tienda.
+- Compras a proveedores con borrador, confirmación, reversión y actualización de stock/costo. El informe incluye compras confirmadas del período.
 
 Siguen pendientes las fases posteriores del roadmap:
 
-- Módulo de compras/proveedores y registro de gastos operativos: hoy la ganancia bruta usa el costo por presentación y no descuenta gastos de operación.
+- Registro de gastos operativos y kardex/movimientos de inventario: la ganancia sigue siendo bruta y no descuenta gastos de operación.
 - Edición de pedidos, descuentos, venta manual y recibos imprimibles.
-- Colores con stock, galería múltiple, recorte de imágenes, combos dinámicos, categorías/subcategorías y campos fiscales del checkout.
+- Colores con stock, galería múltiple, recorte de imágenes, combos dinámicos y campos fiscales del checkout.
 
 ## Diseño
 

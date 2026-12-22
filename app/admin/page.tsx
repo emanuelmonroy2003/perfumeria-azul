@@ -2,7 +2,16 @@ import { redirect } from "next/navigation";
 import AdminDashboard from "@/components/AdminDashboard";
 import { isAdminAuthenticated } from "@/lib/auth";
 import { defaultStoreSettings, products as fallbackProducts } from "@/lib/catalog";
-import { getAdminData, type Customer, type OrderRecord, type PaymentAccount, type PaymentRecord } from "@/lib/store";
+import {
+  getAdminData,
+  type Category,
+  type Customer,
+  type OrderRecord,
+  type PaymentAccount,
+  type PaymentRecord,
+  type Purchase,
+  type Subcategory,
+} from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -19,6 +28,9 @@ export default async function AdminPage() {
         initialCustomers={data.customers}
         initialPayments={data.payments}
         initialPaymentAccounts={data.paymentAccounts}
+        initialCategories={data.categories}
+        initialSubcategories={data.subcategories}
+        initialPurchases={data.purchases}
         storageReady={data.storageReady}
       />
     );
@@ -36,6 +48,9 @@ export default async function AdminPage() {
         initialCustomers={[] as Customer[]}
         initialPayments={[] as PaymentRecord[]}
         initialPaymentAccounts={[] as PaymentAccount[]}
+        initialCategories={[] as Category[]}
+        initialSubcategories={[] as Subcategory[]}
+        initialPurchases={[] as Purchase[]}
         storageReady={false}
         initialError="No pudimos cargar los datos guardados. Revisa la conexión con Vercel Blob e intenta de nuevo."
       />

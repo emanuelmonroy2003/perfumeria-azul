@@ -9,6 +9,7 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  FolderTree,
   Image as ImageIcon,
   LayoutDashboard,
   Loader2,
@@ -33,6 +34,8 @@ import type { LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import AdminCustomersPanel from "@/components/AdminCustomersPanel";
+import AdminCategoriesPanel from "@/components/AdminCategoriesPanel";
+import AdminPurchasesPanel from "@/components/AdminPurchasesPanel";
 import AdminReportsPanel from "@/components/AdminReportsPanel";
 import {
   familyFilters,
@@ -44,14 +47,25 @@ import {
 } from "@/lib/catalog";
 import type {
   Customer,
+  Category,
   OrderRecord,
   OrderStatus,
   PaymentAccount,
   PaymentMethod,
   PaymentRecord,
+  Purchase,
+  Subcategory,
 } from "@/lib/store";
 
-type AdminTab = "overview" | "orders" | "customers" | "reports" | "products" | "settings";
+type AdminTab =
+  | "overview"
+  | "orders"
+  | "customers"
+  | "reports"
+  | "products"
+  | "categories"
+  | "purchases"
+  | "settings";
 type Notice = { kind: "success" | "error"; text: string } | null;
 type OptionDraft = { id: string; label: string; price: string; cost: string; stock: string };
 type ProductDraft = {
@@ -76,6 +90,8 @@ type ProductDraft = {
   quizMood: Product["quizMood"];
   active: boolean;
   sortOrder: string;
+  categoryId: string;
+  subcategoryId: string;
   createdAt?: string;
 };
 type SettingsDraft = { whatsappNumber: string; announcement: [string, string, string] };
@@ -88,6 +104,9 @@ type AdminDashboardProps = {
   initialCustomers: Customer[];
   initialPayments: PaymentRecord[];
   initialPaymentAccounts: PaymentAccount[];
+  initialCategories: Category[];
+  initialSubcategories: Subcategory[];
+  initialPurchases: Purchase[];
   storageReady: boolean;
   initialError?: string;
 };
@@ -216,6 +235,8 @@ function emptyDraft(productCount: number): ProductDraft {
     quizMood: "floral",
     active: true,
     sortOrder: String(productCount + 1),
+    categoryId: "",
+    subcategoryId: "",
   };
 }
 
@@ -252,6 +273,8 @@ function draftFromProduct(product: Product, index: number): ProductDraft {
     quizMood: product.quizMood,
     active: product.active !== false,
     sortOrder: String(product.sortOrder ?? index + 1),
+    categoryId: product.categoryId ?? "",
+    subcategoryId: product.subcategoryId ?? "",
     createdAt: product.createdAt,
   };
 }
@@ -293,6 +316,8 @@ function productFromDraft(
     quizMood: draft.quizMood,
     active: draft.active,
     sortOrder: Number.isFinite(parsedSort) ? parsedSort : allProducts.length + 1,
+    categoryId: draft.categoryId || null,
+    subcategoryId: draft.categoryId && draft.subcategoryId ? draft.subcategoryId : null,
     createdAt: draft.createdAt,
     updatedAt: new Date().toISOString(),
   };
@@ -305,6 +330,9 @@ export default function AdminDashboard({
   initialCustomers,
   initialPayments,
   initialPaymentAccounts,
+  initialCategories,
+  initialSubcategories,
+  initialPurchases,
   storageReady,
   initialError,
 }: AdminDashboardProps) {
@@ -315,6 +343,9 @@ export default function AdminDashboard({
   const [customers, setCustomers] = useState<Customer[]>(initialCustomers);
   const [payments, setPayments] = useState<PaymentRecord[]>(initialPayments);
   const [paymentAccounts, setPaymentAccounts] = useState<PaymentAccount[]>(initialPaymentAccounts);
+  const [categories, setCategories] = useState<Category[]>(initialCategories);
+  const [subcategories, setSubcategories] = useState<Subcategory[]>(initialSubcategories);
+  const [purchases, setPurchases] = useState<Purchase[]>(initialPurchases);
   const [settings, setSettings] = useState<StoreSettings>(initialSettings);
   const [settingsDraft, setSettingsDraft] = useState<SettingsDraft>({
     whatsappNumber: initialSettings.whatsappNumber,
@@ -405,7 +436,10 @@ export default function AdminDashboard({
   };
 
   const openNewProduct = () => {
-    setEditing(emptyDraft(products.length));
+    const defaultCategoryId = categories[0]?.id ?? "";
+    const defaultSubcategoryId =
+      subcategories.find((subcategory) => subcategory.categoryId === defaultCategoryId)?.id ?? "";
+    setEditing({ ...emptyDraft(products.length), categoryId: defaultCategoryId, subcategoryId: defaultSubcategoryId });
     setEditingId(null);
     setModalError(null);
   };
@@ -564,12 +598,18 @@ export default function AdminDashboard({
         customers: Customer[];
         payments: PaymentRecord[];
         paymentAccounts: PaymentAccount[];
+        categories: Category[];
+        subcategories: Subcategory[];
+        purchases: Purchase[];
       }>("/api/admin/data");
       setProducts(data.products);
       setOrders(data.orders);
       setCustomers(data.customers);
       setPayments(data.payments);
       setPaymentAccounts(data.paymentAccounts);
+      setCategories(data.categories);
+      setSubcategories(data.subcategories);
+      setPurchases(data.purchases);
       setDataVersion((current) => current + 1);
     } finally {
       setRefreshing(false);
@@ -580,7 +620,7 @@ export default function AdminDashboard({
     if (refreshing) return;
     try {
       await refreshAdminData();
-      notify("success", "Datos, pedidos y cartera actualizados.");
+      notify("success", "Datos, pedidos, cartera, compras y catálogo actualizados.");
     } catch (error) {
       notify("error", errorMessage(error));
     }
@@ -664,11 +704,15 @@ export default function AdminDashboard({
     { id: "customers", label: "Clientes", icon: Users },
     { id: "reports", label: "Informes", icon: BarChart3 },
     { id: "products", label: "Productos", icon: Package },
+    { id: "categories", label: "Categorías", icon: FolderTree },
+    { id: "purchases", label: "Compras", icon: Truck },
     { id: "settings", label: "Ajustes", icon: Settings },
   ];
   const tabTitles: Record<AdminTab, { title: string; lead: string }> = {
     overview: { title: "Hola, Azul.", lead: "Esto es lo que está pasando hoy en tu tienda." },
     products: { title: "Tu colección.", lead: "Crea, edita y publica las fragancias que ven tus clientes." },
+    categories: { title: "Categorías.", lead: "Organiza tu catálogo en categorías y subcategorías." },
+    purchases: { title: "Compras.", lead: "Registra mercancía de proveedores y actualiza stock y costos." },
     orders: { title: "Pedidos.", lead: "Confirma pedidos, descuenta stock y acompáñalos hasta la entrega." },
     customers: { title: "Tus clientes.", lead: "Cartera, abonos e historial de compras en un solo lugar." },
     reports: { title: "Informes.", lead: "Ventas, cobros y cartera por período con fechas flexibles." },
@@ -1128,6 +1172,25 @@ export default function AdminDashboard({
             />
           )}
 
+          {tab === "categories" && (
+            <AdminCategoriesPanel
+              categories={categories}
+              subcategories={subcategories}
+              products={products}
+              onRefresh={refreshAdminData}
+              notify={notify}
+            />
+          )}
+
+          {tab === "purchases" && (
+            <AdminPurchasesPanel
+              products={products}
+              purchases={purchases}
+              notify={notify}
+              onRefresh={refreshAdminData}
+            />
+          )}
+
           {tab === "settings" && (
             <section className="adminTabPanel" aria-label="Ajustes de la tienda">
               <div className="adminSettingsGrid">
@@ -1326,6 +1389,37 @@ export default function AdminDashboard({
                   <label className="adminField">
                     Familia olfativa visible <i>*</i>
                     <input value={editing.olfactiveFamily} onChange={(event) => updateDraft({ olfactiveFamily: event.target.value })} placeholder="Cítrico · Marino · Amaderado" required />
+                  </label>
+                  <label className="adminField">
+                    Categoría
+                    <select
+                      name="categoryId"
+                      value={editing.categoryId}
+                      onChange={(event) => {
+                        const categoryId = event.target.value;
+                        const firstSubcategory = subcategories.find((subcategory) => subcategory.categoryId === categoryId);
+                        updateDraft({ categoryId, subcategoryId: firstSubcategory?.id ?? "" });
+                      }}
+                    >
+                      <option value="">Sin categoría</option>
+                      {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                    </select>
+                  </label>
+                  <label className="adminField">
+                    Subcategoría
+                    <select
+                      name="subcategoryId"
+                      value={editing.categoryId ? editing.subcategoryId : ""}
+                      onChange={(event) => updateDraft({ subcategoryId: event.target.value })}
+                      disabled={!editing.categoryId}
+                    >
+                      <option value="">{editing.categoryId ? "Sin subcategoría" : "Elige una categoría primero"}</option>
+                      {subcategories
+                        .filter((subcategory) => subcategory.categoryId === editing.categoryId)
+                        .map((subcategory) => (
+                          <option key={subcategory.id} value={subcategory.id}>{subcategory.name}</option>
+                        ))}
+                    </select>
                   </label>
                   <label className="adminField adminFieldFull">
                     Frase corta <i>*</i>

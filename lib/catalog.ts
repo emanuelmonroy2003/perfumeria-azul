@@ -36,6 +36,8 @@ export type Product = {
   trail: 1 | 2 | 3 | 4 | 5;
   moments: Array<"dia" | "noche" | "ambos">;
   quizMood: "luz" | "floral" | "calidez" | "caracter" | "regalo";
+  categoryId?: string | null;
+  subcategoryId?: string | null;
   active?: boolean;
   sortOrder?: number;
   createdAt?: string;

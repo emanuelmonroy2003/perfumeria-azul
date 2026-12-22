@@ -1059,6 +1059,114 @@ em {
   letter-spacing: 0.01em;
 }
 
+.categoryFilterBar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: -3px 0 18px;
+  padding: 12px 0 13px;
+  border-bottom: 1px solid var(--line);
+}
+
+.categoryFilterRow,
+.subcategoryFilterRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.categoryFilterLabel {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.categoryChips,
+.subcategoryChips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.categoryChips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 253, 249, 0.35);
+  color: var(--ink-soft);
+  font-family: var(--body);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+
+.categoryChips button:hover {
+  border-color: var(--blue);
+  color: var(--ink);
+}
+
+.categoryChips button.isActive {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: #fffdf8;
+}
+
+.categoryChips sup {
+  position: relative;
+  top: -0.25em;
+  font-size: 7px;
+  font-weight: 500;
+  opacity: 0.6;
+}
+
+.subcategoryChips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--body);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+.subcategoryChips button:hover {
+  background: rgba(25, 36, 59, 0.055);
+  color: var(--ink);
+}
+
+.subcategoryChips button.isActive {
+  background: var(--ice);
+  color: var(--blue);
+}
+
+.subcategoryChips sup {
+  font-size: 7px;
+  font-weight: 500;
+  opacity: 0.6;
+}
+
 .catalogTools {
   display: flex;
   flex-shrink: 0;
@@ -4909,5 +5017,46 @@ html.js [data-reveal].isVisible {
 
   .legalContent h2 {
     font-size: 26px;
+  }
+}
+
+@media (max-width: 760px) {
+  .categoryFilterBar {
+    gap: 8px;
+    margin-bottom: 13px;
+    padding: 11px 0 10px;
+  }
+
+  .categoryFilterRow,
+  .subcategoryFilterRow {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .categoryChips,
+  .subcategoryChips {
+    flex-wrap: nowrap;
+    align-self: stretch;
+    width: 100%;
+    max-width: 100%;
+    margin-inline: 0;
+    padding: 0 0 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .categoryChips::-webkit-scrollbar,
+  .subcategoryChips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .categoryChips button,
+  .subcategoryChips button {
+    flex-shrink: 0;
+  }
+
+  .subcategoryFilterRow .categoryFilterLabel {
+    padding-left: 0;
   }
 }

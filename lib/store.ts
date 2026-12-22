@@ -105,8 +105,59 @@ export type PaymentRecord = {
   createdAt: string;
 };
 
+export type Category = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type Subcategory = {
+  id: string;
+  categoryId: string;
+  name: string;
+  slug: string;
+  description: string;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PurchaseStatus = "draft" | "confirmed";
+
+export type PurchaseItem = {
+  productId: string;
+  optionId: string;
+  productName: string;
+  optionLabel: string;
+  quantity: number;
+  unitCost: number;
+  lineTotal: number;
+  previousCost?: number | null;
+};
+
+export type Purchase = {
+  id: string;
+  number: string;
+  supplier: string;
+  invoiceNumber: string;
+  purchasedAt: string;
+  notes: string;
+  items: PurchaseItem[];
+  total: number;
+  currency: "COP";
+  status: PurchaseStatus;
+  createdAt: string;
+  updatedAt: string;
+  confirmedAt?: string;
+  revertedAt?: string;
+};
+
 type AzulDatabase = {
-  version: 2;
+  version: 3;
   updatedAt: string;
   products: Product[];
   settings: StoreSettings;
@@ -114,6 +165,9 @@ type AzulDatabase = {
   orders: OrderRecord[];
   payments: PaymentRecord[];
   paymentAccounts: PaymentAccount[];
+  categories: Category[];
+  subcategories: Subcategory[];
+  purchases: Purchase[];
 };
 
 export type AdminData = {
@@ -123,12 +177,17 @@ export type AdminData = {
   customers: Customer[];
   payments: PaymentRecord[];
   paymentAccounts: PaymentAccount[];
+  categories: Category[];
+  subcategories: Subcategory[];
+  purchases: Purchase[];
   storageReady: boolean;
 };
 
 export type StorefrontData = {
   products: Product[];
   settings: StoreSettings;
+  categories: Category[];
+  subcategories: Subcategory[];
 };
 
 export type ReportAging = {
@@ -197,6 +256,19 @@ export type ReportDetail = {
   inventoryValue: number;
   lowStock: number;
   productsWithoutCost: number;
+  purchasesCount: number;
+  purchasesTotal: number;
+  purchasesBySupplier: Array<{ supplier: string; count: number; total: number }>;
+  purchasesList: Array<{
+    id: string;
+    number: string;
+    supplier: string;
+    purchasedAt: string;
+    confirmedAt: string | null;
+    total: number;
+    itemsCount: number;
+    note: string;
+  }>;
 };
 
 export class StoreError extends Error {
@@ -360,6 +432,8 @@ export function validateProductPayload(raw: unknown, fallbackIndex = 0): Product
     trail: integerInRange(item.trail, "Estela", 1, 5) as Product["trail"],
     moments,
     quizMood: quizMood as Product["quizMood"],
+    categoryId: optionalString(item.categoryId, 80) ?? null,
+    subcategoryId: optionalString(item.subcategoryId, 80) ?? null,
     active: typeof item.active === "boolean" ? item.active : true,
     sortOrder,
     createdAt: typeof item.createdAt === "string" && item.createdAt ? item.createdAt : now,
@@ -426,6 +500,117 @@ function validateAccountInput(raw: unknown): Omit<PaymentAccount, "id" | "create
     method,
     detail: optionalString(item.detail, 140) ?? "",
     active: typeof item.active === "boolean" ? item.active : true,
+  };
+}
+
+function slugifyName(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 70);
+}
+
+function cleanSlug(value: unknown, name: string): string {
+  const candidate = typeof value === "string" && value.trim() ? value.trim().toLowerCase() : slugifyName(name);
+  if (candidate.length < 1 || candidate.length > 70 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(candidate)) {
+    throw new StoreError("El slug solo admite minúsculas, números y guiones (máximo 70 caracteres).");
+  }
+  return candidate;
+}
+
+function optionalSortOrder(value: unknown): number {
+  if (value === undefined || value === null || value === "") return 0;
+  return integerInRange(value, "Orden", 0, 100000);
+}
+
+function validateCategoryInput(raw: unknown): Omit<Category, "id" | "createdAt" | "updatedAt"> {
+  if (!raw || typeof raw !== "object") throw new StoreError("Los datos de la categoría no son válidos.");
+  const item = raw as Record<string, unknown>;
+  const name = cleanString(item.name, "Nombre de la categoría", 2, 70);
+  return {
+    name,
+    slug: cleanSlug(item.slug, name),
+    description: optionalString(item.description, 260) ?? "",
+    sortOrder: optionalSortOrder(item.sortOrder),
+  };
+}
+
+function validateSubcategoryInput(raw: unknown): Omit<Subcategory, "id" | "createdAt" | "updatedAt"> {
+  if (!raw || typeof raw !== "object") throw new StoreError("Los datos de la subcategoría no son válidos.");
+  const item = raw as Record<string, unknown>;
+  const name = cleanString(item.name, "Nombre de la subcategoría", 2, 70);
+  return {
+    categoryId: cleanString(item.categoryId, "Categoría", 1, 80),
+    name,
+    slug: cleanSlug(item.slug, name),
+    description: optionalString(item.description, 260) ?? "",
+    sortOrder: optionalSortOrder(item.sortOrder),
+  };
+}
+
+type PurchaseItemInput = {
+  productId: string;
+  optionId: string;
+  quantity: number;
+  unitCost: number;
+};
+
+type PurchaseInput = {
+  supplier: string;
+  invoiceNumber: string;
+  purchasedAt: string;
+  notes: string;
+  items: PurchaseItemInput[];
+};
+
+function todayBogota(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Bogota",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+function parsePurchaseInput(raw: unknown): PurchaseInput {
+  if (!raw || typeof raw !== "object") throw new StoreError("Los datos de la compra no son válidos.");
+  const item = raw as Record<string, unknown>;
+  const purchasedAt = typeof item.purchasedAt === "string" && item.purchasedAt.trim() ? item.purchasedAt.trim() : todayBogota();
+  if (!validDateString(purchasedAt)) throw new StoreError("La fecha de compra no es válida.");
+  if (!Array.isArray(item.items) || item.items.length === 0 || item.items.length > 100) {
+    throw new StoreError("La compra debe incluir entre 1 y 100 líneas.");
+  }
+  const grouped = new Map<string, PurchaseItemInput>();
+  for (const rawLine of item.items) {
+    if (!rawLine || typeof rawLine !== "object") throw new StoreError("Una de las líneas de compra no es válida.");
+    const line = rawLine as Record<string, unknown>;
+    const productId = cleanString(line.productId, "Producto de la compra", 1, 80);
+    const optionId = cleanString(line.optionId, "Presentación de la compra", 1, 60);
+    const quantity = integerInRange(line.quantity, "Cantidad de la compra", 1, 1000000);
+    const unitCost = integerInRange(line.unitCost, "Costo unitario", 0, 1000000000);
+    if (!Number.isSafeInteger(quantity * unitCost)) throw new StoreError("El valor de una línea es demasiado grande.");
+    const key = `${productId}::${optionId}`;
+    const existing = grouped.get(key);
+    if (existing) {
+      if (existing.unitCost !== unitCost) {
+        throw new StoreError("Una misma presentación no puede tener dos costos distintos en la misma compra.");
+      }
+      const nextQuantity = existing.quantity + quantity;
+      if (nextQuantity > 1000000) throw new StoreError("La cantidad de una presentación supera el máximo permitido.");
+      existing.quantity = nextQuantity;
+    } else {
+      grouped.set(key, { productId, optionId, quantity, unitCost });
+    }
+  }
+  return {
+    supplier: cleanString(item.supplier, "Proveedor", 2, 120),
+    invoiceNumber: optionalString(item.invoiceNumber, 60) ?? "",
+    purchasedAt,
+    notes: optionalString(item.notes, 700) ?? "",
+    items: Array.from(grouped.values()),
   };
 }
 
@@ -504,21 +689,73 @@ function seedSettingsForStorage(): StoreSettings {
   };
 }
 
+function seedCategoryData(): { categories: Category[]; subcategories: Subcategory[] } {
+  const now = new Date().toISOString();
+  const categories: Category[] = [
+    {
+      id: "perfumeria",
+      name: "Perfumería",
+      slug: "perfumeria",
+      description: "Fragancias y creación de autor.",
+      sortOrder: 1,
+      createdAt: now,
+      updatedAt: now,
+    },
+  ];
+  const subcategories: Subcategory[] = familyFilters
+    .filter((filter): filter is { id: FamilyId; label: string } => filter.id !== "todos")
+    .map((filter, index) => ({
+      id: `olf-${filter.id}`,
+      categoryId: "perfumeria",
+      name: filter.label,
+      slug: filter.id,
+      description: "",
+      sortOrder: index + 1,
+      createdAt: now,
+      updatedAt: now,
+    }));
+  return { categories, subcategories };
+}
+
+function assignDefaultCategories(products: Product[], subcategories: Subcategory[]): Product[] {
+  return products.map((product) => {
+    if (product.categoryId || product.subcategoryId) return product;
+    const subcategory = subcategories.find((item) => item.id === `olf-${product.family}`);
+    return {
+      ...product,
+      categoryId: subcategory?.categoryId ?? null,
+      subcategoryId: subcategory?.id ?? null,
+    };
+  });
+}
+
 function seedDatabase(): AzulDatabase {
+  const seeded = seedCategoryData();
   return {
-    version: 2,
+    version: 3,
     updatedAt: new Date().toISOString(),
-    products: seedProductsForStorage(),
+    products: assignDefaultCategories(seedProductsForStorage(), seeded.subcategories),
     settings: seedSettingsForStorage(),
     customers: [],
     orders: [],
     payments: [],
     paymentAccounts: [],
+    categories: seeded.categories,
+    subcategories: seeded.subcategories,
+    purchases: [],
   };
 }
 
 function sortProducts(products: Product[]): Product[] {
   return [...products].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+}
+
+function sortCategories(categories: Category[]): Category[] {
+  return [...categories].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name, "es"));
+}
+
+function sortSubcategories(subcategories: Subcategory[]): Subcategory[] {
+  return [...subcategories].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name, "es"));
 }
 
 function normalizeOrder(raw: Partial<OrderRecord> & { code: string; items: OrderItem[]; customer: OrderCustomer; total: number }): OrderRecord {
@@ -546,10 +783,22 @@ function normalizeOrder(raw: Partial<OrderRecord> & { code: string; items: Order
 function normalizeDatabase(raw: unknown): AzulDatabase {
   if (!raw || typeof raw !== "object") return seedDatabase();
   const value = raw as Partial<AzulDatabase>;
+  const hasCategoryModel = Array.isArray(value.categories) && Array.isArray(value.subcategories);
+  const seededCategories = hasCategoryModel ? null : seedCategoryData();
+  const categories = hasCategoryModel ? (value.categories as Category[]) : seededCategories!.categories;
+  const subcategories = hasCategoryModel ? (value.subcategories as Subcategory[]) : seededCategories!.subcategories;
+  const incomingProducts = Array.isArray(value.products) ? sortProducts(value.products) : seedProductsForStorage();
+  const productsWithCategories = hasCategoryModel
+    ? incomingProducts
+    : assignDefaultCategories(incomingProducts, subcategories);
   return {
-    version: 2,
+    version: 3,
     updatedAt: typeof value.updatedAt === "string" ? value.updatedAt : new Date().toISOString(),
-    products: Array.isArray(value.products) ? sortProducts(value.products) : seedProductsForStorage(),
+    products: productsWithCategories.map((product) => ({
+      ...product,
+      categoryId: product.categoryId ?? null,
+      subcategoryId: product.subcategoryId ?? null,
+    })),
     settings: value.settings && typeof value.settings === "object"
       ? {
           whatsappNumber: String(value.settings.whatsappNumber || ""),
@@ -563,6 +812,9 @@ function normalizeDatabase(raw: unknown): AzulDatabase {
     orders: Array.isArray(value.orders) ? value.orders.map((order) => normalizeOrder(order)) : [],
     payments: Array.isArray(value.payments) ? value.payments : [],
     paymentAccounts: Array.isArray(value.paymentAccounts) ? value.paymentAccounts : [],
+    categories: sortCategories(categories),
+    subcategories: sortSubcategories(subcategories),
+    purchases: Array.isArray(value.purchases) ? value.purchases : [],
   };
 }
 
@@ -625,15 +877,19 @@ async function migrateLegacyData(): Promise<AzulDatabase> {
     }
     normalizedOrders.push(order);
   }
+  const seededCategories = seedCategoryData();
   return {
-    version: 2,
+    version: 3,
     updatedAt: new Date().toISOString(),
-    products,
+    products: assignDefaultCategories(products, seededCategories.subcategories),
     settings,
     customers,
     orders: normalizedOrders,
     payments: [],
     paymentAccounts: [],
+    categories: seededCategories.categories,
+    subcategories: seededCategories.subcategories,
+    purchases: [],
   };
 }
 
@@ -685,6 +941,9 @@ export async function getAdminData(): Promise<AdminData> {
     customers: [...db.customers].sort((a, b) => a.name.localeCompare(b.name, "es")),
     payments: [...db.payments].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)),
     paymentAccounts: [...db.paymentAccounts].sort((a, b) => a.name.localeCompare(b.name, "es")),
+    categories: sortCategories(db.categories),
+    subcategories: sortSubcategories(db.subcategories),
+    purchases: [...db.purchases].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)),
     storageReady: storage,
   };
 }
@@ -694,15 +953,33 @@ export async function getStorefrontData(): Promise<StorefrontData> {
   return {
     products: sortProducts(db.products).filter((product) => product.active !== false),
     settings: db.settings,
+    categories: sortCategories(db.categories),
+    subcategories: sortSubcategories(db.subcategories),
   };
 }
 
 export async function saveCatalog(raw: unknown): Promise<Product[]> {
   const products = sortProducts(validateCatalogPayload(raw));
-  await mutateDatabase((db) => {
+  const { result } = await mutateDatabase((db) => {
+    const categoryIds = new Set(db.categories.map((category) => category.id));
+    for (const product of products) {
+      if (product.categoryId && !categoryIds.has(product.categoryId)) {
+        throw new StoreError(`La categoría de «${product.name}» ya no existe. Elige otra o déjala sin categoría.`);
+      }
+      if (product.subcategoryId) {
+        const subcategory = db.subcategories.find((item) => item.id === product.subcategoryId);
+        if (!subcategory) {
+          throw new StoreError(`La subcategoría de «${product.name}» ya no existe. Elige otra o déjala sin subcategoría.`);
+        }
+        if (subcategory.categoryId !== product.categoryId) {
+          throw new StoreError(`La subcategoría de «${product.name}» no pertenece a la categoría seleccionada.`);
+        }
+      }
+    }
     db.products = products;
+    return products;
   });
-  return products;
+  return result;
 }
 
 export async function saveSettings(raw: unknown): Promise<StoreSettings> {
@@ -1082,6 +1359,317 @@ export async function deletePaymentAccount(id: string): Promise<void> {
   });
 }
 
+export async function createCategory(raw: unknown): Promise<Category> {
+  const input = validateCategoryInput(raw);
+  const { result } = await mutateDatabase((db) => {
+    if (db.categories.some((category) => category.name.toLowerCase() === input.name.toLowerCase())) {
+      throw new StoreError("Ya existe una categoría con ese nombre.", 409);
+    }
+    if (db.categories.some((category) => category.slug === input.slug)) {
+      throw new StoreError("Ya existe una categoría con ese slug. Usa uno distinto.", 409);
+    }
+    const now = new Date().toISOString();
+    const category: Category = { id: newId("cat", 4), ...input, createdAt: now, updatedAt: now };
+    db.categories.push(category);
+    return { ...category };
+  });
+  return result;
+}
+
+export async function updateCategory(id: string, raw: unknown): Promise<Category> {
+  const categoryId = cleanString(id, "Categoría", 1, 80);
+  const input = validateCategoryInput(raw);
+  const { result } = await mutateDatabase((db) => {
+    const category = db.categories.find((item) => item.id === categoryId);
+    if (!category) throw new StoreError("No encontramos esa categoría.", 404);
+    if (db.categories.some((item) => item.id !== categoryId && item.name.toLowerCase() === input.name.toLowerCase())) {
+      throw new StoreError("Ya existe otra categoría con ese nombre.", 409);
+    }
+    if (db.categories.some((item) => item.id !== categoryId && item.slug === input.slug)) {
+      throw new StoreError("Ya existe otra categoría con ese slug.", 409);
+    }
+    Object.assign(category, input, { updatedAt: new Date().toISOString() });
+    return { ...category };
+  });
+  return result;
+}
+
+export async function deleteCategory(id: string): Promise<void> {
+  const categoryId = cleanString(id, "Categoría", 1, 80);
+  await mutateDatabase((db) => {
+    if (!db.categories.some((item) => item.id === categoryId)) {
+      throw new StoreError("No encontramos esa categoría.", 404);
+    }
+    const subcategoryCount = db.subcategories.filter((item) => item.categoryId === categoryId).length;
+    if (subcategoryCount > 0) {
+      throw new StoreError("No se puede eliminar la categoría: primero elimina o reasigna sus subcategorías.", 409);
+    }
+    const productCount = db.products.filter((product) => product.categoryId === categoryId).length;
+    if (productCount > 0) {
+      throw new StoreError("No se puede eliminar la categoría: tiene productos asociados. Reasígnalos primero.", 409);
+    }
+    db.categories = db.categories.filter((item) => item.id !== categoryId);
+  });
+}
+
+export async function createSubcategory(raw: unknown): Promise<Subcategory> {
+  const input = validateSubcategoryInput(raw);
+  const { result } = await mutateDatabase((db) => {
+    if (!db.categories.some((category) => category.id === input.categoryId)) {
+      throw new StoreError("La categoría seleccionada no existe.", 400);
+    }
+    if (db.subcategories.some((item) => item.categoryId === input.categoryId && item.name.toLowerCase() === input.name.toLowerCase())) {
+      throw new StoreError("Ya existe una subcategoría con ese nombre en esta categoría.", 409);
+    }
+    if (db.subcategories.some((item) => item.categoryId === input.categoryId && item.slug === input.slug)) {
+      throw new StoreError("Ya existe una subcategoría con ese slug en esta categoría.", 409);
+    }
+    const now = new Date().toISOString();
+    const subcategory: Subcategory = { id: newId("sub", 4), ...input, createdAt: now, updatedAt: now };
+    db.subcategories.push(subcategory);
+    return { ...subcategory };
+  });
+  return result;
+}
+
+export async function updateSubcategory(id: string, raw: unknown): Promise<Subcategory> {
+  const subcategoryId = cleanString(id, "Subcategoría", 1, 80);
+  const input = validateSubcategoryInput(raw);
+  const { result } = await mutateDatabase((db) => {
+    const subcategory = db.subcategories.find((item) => item.id === subcategoryId);
+    if (!subcategory) throw new StoreError("No encontramos esa subcategoría.", 404);
+    if (!db.categories.some((category) => category.id === input.categoryId)) {
+      throw new StoreError("La categoría seleccionada no existe.", 400);
+    }
+    if (
+      db.subcategories.some(
+        (item) =>
+          item.id !== subcategoryId &&
+          item.categoryId === input.categoryId &&
+          item.name.toLowerCase() === input.name.toLowerCase(),
+      )
+    ) {
+      throw new StoreError("Ya existe otra subcategoría con ese nombre en esta categoría.", 409);
+    }
+    if (
+      db.subcategories.some(
+        (item) => item.id !== subcategoryId && item.categoryId === input.categoryId && item.slug === input.slug,
+      )
+    ) {
+      throw new StoreError("Ya existe otra subcategoría con ese slug en esta categoría.", 409);
+    }
+    const previousCategoryId = subcategory.categoryId;
+    Object.assign(subcategory, input, { updatedAt: new Date().toISOString() });
+    if (previousCategoryId !== input.categoryId) {
+      const now = new Date().toISOString();
+      for (const product of db.products) {
+        if (product.subcategoryId === subcategoryId) {
+          product.categoryId = input.categoryId;
+          product.updatedAt = now;
+        }
+      }
+    }
+    return { ...subcategory };
+  });
+  return result;
+}
+
+export async function deleteSubcategory(id: string): Promise<void> {
+  const subcategoryId = cleanString(id, "Subcategoría", 1, 80);
+  await mutateDatabase((db) => {
+    if (!db.subcategories.some((item) => item.id === subcategoryId)) {
+      throw new StoreError("No encontramos esa subcategoría.", 404);
+    }
+    if (db.products.some((product) => product.subcategoryId === subcategoryId)) {
+      throw new StoreError("No se puede eliminar la subcategoría: tiene productos asociados. Reasígnalos primero.", 409);
+    }
+    db.subcategories = db.subcategories.filter((item) => item.id !== subcategoryId);
+  });
+}
+
+function resolvePurchaseItems(db: AzulDatabase, inputItems: PurchaseItemInput[]): PurchaseItem[] {
+  return inputItems.map((line) => {
+    const product = db.products.find((item) => item.id === line.productId);
+    const option = product?.options.find((item) => item.id === line.optionId);
+    if (!product || !option) {
+      throw new StoreError("Uno de los productos o presentaciones de la compra ya no existe en el catálogo.");
+    }
+    const lineTotal = line.quantity * line.unitCost;
+    if (!Number.isSafeInteger(lineTotal)) throw new StoreError("El valor de una línea es demasiado grande.");
+    return {
+      productId: product.id,
+      optionId: option.id,
+      productName: product.name,
+      optionLabel: option.label,
+      quantity: line.quantity,
+      unitCost: line.unitCost,
+      lineTotal,
+    };
+  });
+}
+
+function purchaseNumber(now = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Bogota",
+    year: "2-digit",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "";
+  const suffix = randomBytes(2).toString("hex").toUpperCase();
+  return `CMP-${get("year")}${get("month")}${get("day")}-${suffix}`;
+}
+
+function purchaseTotal(items: PurchaseItem[]): number {
+  const total = items.reduce((sum, item) => sum + item.lineTotal, 0);
+  if (!Number.isSafeInteger(total)) throw new StoreError("El total de la compra es demasiado grande.");
+  return total;
+}
+
+export async function createPurchase(raw: unknown): Promise<Purchase> {
+  const input = parsePurchaseInput(raw);
+  const { result } = await mutateDatabase((db) => {
+    const items = resolvePurchaseItems(db, input.items);
+    const now = new Date().toISOString();
+    let number = "";
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const candidate = purchaseNumber();
+      if (!db.purchases.some((purchase) => purchase.number === candidate)) {
+        number = candidate;
+        break;
+      }
+    }
+    if (!number) throw new StoreError("No pudimos generar el número de compra. Intenta nuevamente.", 500);
+    const purchase: Purchase = {
+      id: newId("cmp", 5),
+      number,
+      supplier: input.supplier,
+      invoiceNumber: input.invoiceNumber,
+      purchasedAt: input.purchasedAt,
+      notes: input.notes,
+      items,
+      total: purchaseTotal(items),
+      currency: "COP",
+      status: "draft",
+      createdAt: now,
+      updatedAt: now,
+    };
+    db.purchases.push(purchase);
+    return { ...purchase, items: purchase.items.map((item) => ({ ...item })) };
+  });
+  return result;
+}
+
+export async function updatePurchase(id: string, raw: unknown): Promise<Purchase> {
+  const purchaseId = cleanString(id, "Compra", 3, 80);
+  const input = parsePurchaseInput(raw);
+  const { result } = await mutateDatabase((db) => {
+    const purchase = db.purchases.find((item) => item.id === purchaseId);
+    if (!purchase) throw new StoreError("No encontramos esa compra.", 404);
+    if (purchase.status !== "draft") {
+      throw new StoreError("Solo se pueden editar compras en borrador. Revierte primero una compra confirmada.");
+    }
+    const items = resolvePurchaseItems(db, input.items);
+    purchase.supplier = input.supplier;
+    purchase.invoiceNumber = input.invoiceNumber;
+    purchase.purchasedAt = input.purchasedAt;
+    purchase.notes = input.notes;
+    purchase.items = items;
+    purchase.total = purchaseTotal(items);
+    purchase.updatedAt = new Date().toISOString();
+    delete purchase.revertedAt;
+    return { ...purchase, items: purchase.items.map((item) => ({ ...item })) };
+  });
+  return result;
+}
+
+export async function deletePurchase(id: string): Promise<void> {
+  const purchaseId = cleanString(id, "Compra", 3, 80);
+  await mutateDatabase((db) => {
+    const purchase = db.purchases.find((item) => item.id === purchaseId);
+    if (!purchase) throw new StoreError("No encontramos esa compra.", 404);
+    if (purchase.status !== "draft") {
+      throw new StoreError("Solo se pueden eliminar compras en borrador. Revierte primero una compra confirmada.", 409);
+    }
+    db.purchases = db.purchases.filter((item) => item.id !== purchaseId);
+  });
+}
+
+export async function updatePurchaseStatus(
+  id: string,
+  rawAction: unknown,
+): Promise<{ purchase: Purchase; products: Product[] }> {
+  const purchaseId = cleanString(id, "Compra", 3, 80);
+  const action = cleanString(rawAction, "Acción de compra", 2, 20);
+  if (action !== "confirm" && action !== "revert") throw new StoreError("La acción de compra no es válida.");
+  const { result } = await mutateDatabase((db) => {
+    const purchase = db.purchases.find((item) => item.id === purchaseId);
+    if (!purchase) throw new StoreError("No encontramos esa compra.", 404);
+    const now = new Date().toISOString();
+    if (action === "confirm") {
+      if (purchase.status !== "draft") throw new StoreError("Esta compra ya está confirmada.");
+      for (const item of purchase.items) {
+        const product = db.products.find((candidate) => candidate.id === item.productId);
+        const option = product?.options.find((candidate) => candidate.id === item.optionId);
+        if (!product || !option) {
+          throw new StoreError(`El producto o presentación «${item.productName} · ${item.optionLabel}» ya no existe en el catálogo.`);
+        }
+        if (option.stock + item.quantity > 1000000) {
+          throw new StoreError(`El stock resultante de ${item.productName} (${item.optionLabel}) supera el máximo permitido.`);
+        }
+      }
+      for (const item of purchase.items) {
+        const product = db.products.find((candidate) => candidate.id === item.productId)!;
+        const option = product.options.find((candidate) => candidate.id === item.optionId)!;
+        const previous = option.cost;
+        option.stock += item.quantity;
+        item.previousCost = typeof previous === "number" ? previous : null;
+        option.cost = item.unitCost;
+        product.updatedAt = now;
+      }
+      purchase.status = "confirmed";
+      purchase.confirmedAt = now;
+      purchase.updatedAt = now;
+      delete purchase.revertedAt;
+    } else {
+      if (purchase.status !== "confirmed") {
+        throw new StoreError("Solo se pueden revertir compras confirmadas.");
+      }
+      for (const item of purchase.items) {
+        const product = db.products.find((candidate) => candidate.id === item.productId);
+        const option = product?.options.find((candidate) => candidate.id === item.optionId);
+        if (!product || !option) {
+          throw new StoreError(`El producto o presentación «${item.productName} · ${item.optionLabel}» ya no existe en el catálogo.`);
+        }
+        if (option.stock < item.quantity) {
+          throw new StoreError(
+            `No hay stock suficiente de ${item.productName} (${item.optionLabel}) para revertir esta compra. Hay ${option.stock} y se necesitan ${item.quantity}.`,
+          );
+        }
+      }
+      for (const item of purchase.items) {
+        const product = db.products.find((candidate) => candidate.id === item.productId)!;
+        const option = product.options.find((candidate) => candidate.id === item.optionId)!;
+        option.stock -= item.quantity;
+        if (option.cost === item.unitCost) {
+          if (typeof item.previousCost === "number") option.cost = item.previousCost;
+          else delete option.cost;
+        }
+        product.updatedAt = now;
+      }
+      purchase.status = "draft";
+      purchase.revertedAt = now;
+      purchase.updatedAt = now;
+      delete purchase.confirmedAt;
+    }
+    return {
+      purchase: { ...purchase, items: purchase.items.map((item) => ({ ...item })) },
+      products: sortProducts(db.products),
+    };
+  });
+  return result;
+}
+
 function validDateString(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T12:00:00.000-05:00`);
@@ -1260,6 +1848,34 @@ export async function getReportDetail(fromRaw: unknown, toRaw: unknown): Promise
     if (low) lowStock += 1;
   }
 
+  const periodPurchases = db.purchases.filter(
+    (purchase) => purchase.status === "confirmed" && purchase.purchasedAt >= from && purchase.purchasedAt <= to,
+  );
+  const purchasesBySupplierMap = new Map<string, { supplier: string; count: number; total: number }>();
+  for (const purchase of periodPurchases) {
+    const row = purchasesBySupplierMap.get(purchase.supplier) ?? {
+      supplier: purchase.supplier,
+      count: 0,
+      total: 0,
+    };
+    row.count += 1;
+    row.total += purchase.total;
+    purchasesBySupplierMap.set(purchase.supplier, row);
+  }
+  const purchasesBySupplier = Array.from(purchasesBySupplierMap.values()).sort((a, b) => b.total - a.total);
+  const purchasesList = [...periodPurchases]
+    .sort((a, b) => (a.purchasedAt < b.purchasedAt ? 1 : a.purchasedAt > b.purchasedAt ? -1 : a.createdAt < b.createdAt ? 1 : -1))
+    .map((purchase) => ({
+      id: purchase.id,
+      number: purchase.number,
+      supplier: purchase.supplier,
+      purchasedAt: purchase.purchasedAt,
+      confirmedAt: purchase.confirmedAt ?? null,
+      total: purchase.total,
+      itemsCount: purchase.items.reduce((sum, item) => sum + item.quantity, 0),
+      note: purchase.notes || "",
+    }));
+
   const methods: PaymentMethod[] = ["efectivo", "nequi", "transferencia", "tarjeta", "otro"];
   const paymentsSummary = methods
     .map((method) => paymentGroups.get(method))
@@ -1295,5 +1911,9 @@ export async function getReportDetail(fromRaw: unknown, toRaw: unknown): Promise
     inventoryValue,
     lowStock,
     productsWithoutCost,
+    purchasesCount: periodPurchases.length,
+    purchasesTotal: periodPurchases.reduce((sum, purchase) => sum + purchase.total, 0),
+    purchasesBySupplier,
+    purchasesList,
   };
 }

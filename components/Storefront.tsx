@@ -36,6 +36,7 @@ import {
   type ProductOption,
   type StoreSettings,
 } from "@/lib/catalog";
+import type { Category, Subcategory } from "@/lib/store";
 
 type CartLine = {
   productId: string;
@@ -64,6 +65,8 @@ type SortMode = "featured" | "price-asc" | "price-desc";
 type StorefrontProps = {
   initialProducts: Product[];
   settings: StoreSettings;
+  categories: Category[];
+  subcategories: Subcategory[];
 };
 
 const STORAGE_KEY = "perfumeria-azul-bag-v1";
@@ -77,7 +80,7 @@ function cartLineKey(line: CartLine): string {
   return `${line.productId}::${line.optionId}`;
 }
 
-export default function Storefront({ initialProducts, settings }: StorefrontProps) {
+export default function Storefront({ initialProducts, settings, categories, subcategories }: StorefrontProps) {
   const products = initialProducts;
   const productsById = useMemo(
     () => Object.fromEntries(products.map((product) => [product.id, product])) as Record<string, Product>,
@@ -93,6 +96,8 @@ export default function Storefront({ initialProducts, settings }: StorefrontProp
   const [detailQty, setDetailQty] = useState(1);
   const [query, setQuery] = useState("");
   const [family, setFamily] = useState<"todos" | FamilyId>("todos");
+  const [categoryId, setCategoryId] = useState("all");
+  const [subcategoryId, setSubcategoryId] = useState("all");
   const [sort, setSort] = useState<SortMode>("featured");
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -232,17 +237,41 @@ export default function Storefront({ initialProducts, settings }: StorefrontProp
   const cartCount = cartLines.reduce((sum, line) => sum + line.quantity, 0);
   const cartTotal = cartLines.reduce((sum, line) => sum + line.lineTotal, 0);
 
+  const visibleCategories = useMemo(
+    () =>
+      [...categories]
+        .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "es"))
+        .filter((category) => products.some((product) => product.categoryId === category.id)),
+    [categories, products],
+  );
+  const selectedCategory = visibleCategories.find((category) => category.id === categoryId) ?? null;
+  const visibleSubcategories = useMemo(
+    () =>
+      selectedCategory
+        ? subcategories
+            .filter(
+              (subcategory) =>
+                subcategory.categoryId === selectedCategory.id &&
+                products.some((product) => product.subcategoryId === subcategory.id),
+            )
+            .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "es"))
+        : [],
+    [products, selectedCategory, subcategories],
+  );
+
   const filtered = useMemo(() => {
     const needle = normalizeText(query.trim());
     let list = products.filter((product) => {
       const matchesFamily = family === "todos" || product.family === family;
+      const matchesCategory = categoryId === "all" || product.categoryId === categoryId;
+      const matchesSubcategory = subcategoryId === "all" || product.subcategoryId === subcategoryId;
       const matchesQuery = !needle || noteKeywords(product).includes(needle);
-      return matchesFamily && matchesQuery;
+      return matchesFamily && matchesCategory && matchesSubcategory && matchesQuery;
     });
     if (sort === "price-asc") list = [...list].sort((a, b) => getLowestPrice(a) - getLowestPrice(b));
     if (sort === "price-desc") list = [...list].sort((a, b) => getLowestPrice(b) - getLowestPrice(a));
     return list;
-  }, [family, query, sort]);
+  }, [categoryId, family, query, sort, subcategoryId]);
 
   const openDetail = useCallback((product: Product) => {
     setToast(null);
@@ -666,6 +695,75 @@ export default function Storefront({ initialProducts, settings }: StorefrontProp
               </div>
             </div>
 
+            {visibleCategories.length > 0 && (
+              <div className="categoryFilterBar" data-reveal>
+                <div className="categoryFilterRow">
+                  <span className="categoryFilterLabel">Explora por categoría</span>
+                  <div className="categoryChips" role="group" aria-label="Filtrar por categoría">
+                    <button
+                      type="button"
+                      className={categoryId === "all" ? "isActive" : ""}
+                      onClick={() => {
+                        setCategoryId("all");
+                        setSubcategoryId("all");
+                      }}
+                      aria-pressed={categoryId === "all"}
+                    >
+                      Todas
+                    </button>
+                    {visibleCategories.map((category) => {
+                      const count = products.filter((product) => product.categoryId === category.id).length;
+                      return (
+                        <button
+                          type="button"
+                          key={category.id}
+                          className={categoryId === category.id ? "isActive" : ""}
+                          onClick={() => {
+                            setCategoryId(category.id);
+                            setSubcategoryId("all");
+                          }}
+                          aria-pressed={categoryId === category.id}
+                        >
+                          {category.name}
+                          <sup>{String(count).padStart(2, "0")}</sup>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                {selectedCategory && visibleSubcategories.length > 0 && (
+                  <div className="subcategoryFilterRow">
+                    <span className="categoryFilterLabel">{selectedCategory.name}</span>
+                    <div className="subcategoryChips" role="group" aria-label="Filtrar por subcategoría">
+                      <button
+                        type="button"
+                        className={subcategoryId === "all" ? "isActive" : ""}
+                        onClick={() => setSubcategoryId("all")}
+                        aria-pressed={subcategoryId === "all"}
+                      >
+                        Todas las subcategorías
+                      </button>
+                      {visibleSubcategories.map((subcategory) => {
+                        const count = products.filter((product) => product.subcategoryId === subcategory.id).length;
+                        return (
+                          <button
+                            type="button"
+                            key={subcategory.id}
+                            className={subcategoryId === subcategory.id ? "isActive" : ""}
+                            onClick={() => setSubcategoryId(subcategory.id)}
+                            aria-pressed={subcategoryId === subcategory.id}
+                          >
+                            {subcategory.name}
+                            <sup>{String(count).padStart(2, "0")}</sup>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="catalogMeta" aria-live="polite">
               <span>
                 {filtered.length} {filtered.length === 1 ? "fragancia" : "fragancias"}
@@ -747,6 +845,8 @@ export default function Storefront({ initialProducts, settings }: StorefrontProp
                   onClick={() => {
                     setQuery("");
                     setFamily("todos");
+                    setCategoryId("all");
+                    setSubcategoryId("all");
                   }}
                 >
                   Limpiar filtros
