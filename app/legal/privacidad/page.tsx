@@ -25,7 +25,9 @@ export default function PrivacidadPage() {
         Cuando preparas un pedido incluyes tu nombre, número de WhatsApp, ciudad, dirección de entrega y notas
         adicionales. Al confirmar el formulario, esos datos se envían a nuestro sistema de gestión alojado en Vercel y
         se guardan en un almacenamiento privado (Vercel Blob) junto con las fragancias elegidas, el total, el estado y
-        un código de pedido. La tienda no solicita ni almacena datos de tarjetas, cuentas bancarias ni contraseñas.
+        un código de pedido. Cuando el equipo registra un abono, también guarda el monto, método de pago, cuenta de
+        cobro y la nota asociada. La tienda no solicita ni almacena números de tarjetas, contraseñas bancarias ni
+        claves de acceso.
       </p>
       <p>
         Si nos contactas directamente, recibiremos la información que decidas compartirnos, como tu nombre, número de
@@ -36,6 +38,7 @@ export default function PrivacidadPage() {
       <ul>
         <li>Atender consultas y ayudarte a elegir una fragancia.</li>
         <li>Confirmar disponibilidad, precio, envío y forma de pago de tu pedido.</li>
+        <li>Registrar abonos, saldos pendientes y el historial de pagos asociado a tus pedidos.</li>
         <li>Coordinar la entrega, resolver novedades y gestionar cambios o devoluciones.</li>
         <li>Cumplir obligaciones legales, contables o tributarias cuando correspondan.</li>
       </ul>

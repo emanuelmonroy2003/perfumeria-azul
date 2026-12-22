@@ -498,7 +498,7 @@
 }
 
 .adminTabPanel {
-  animation: adminFade 0.38s var(--ease) both;
+  animation: adminFade 0.38s var(--ease);
 }
 
 @keyframes adminFade {
@@ -1009,7 +1009,7 @@
 
 .adminQuickGrid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 15px;
 }
 
@@ -1883,9 +1883,17 @@
 
 .adminOptionRow {
   display: grid;
-  grid-template-columns: 1.15fr 1fr 0.82fr 34px;
+  grid-template-columns: 1.05fr 0.85fr 0.85fr 0.65fr 34px;
   align-items: end;
   gap: 9px;
+}
+
+.adminOptionHint {
+  display: block;
+  margin-top: 9px;
+  color: var(--muted);
+  font-size: 8.5px;
+  line-height: 1.6;
 }
 
 .adminImageEditor {
@@ -2083,6 +2091,1140 @@
   padding: 13px 25px 16px;
   border-top: 1px solid var(--line);
   background: rgba(246, 242, 235, 0.6);
+}
+
+/* --------------------------- Clientes y cartera --------------------------- */
+
+.adminCustomerToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.adminCustomerToolbar .adminSearch {
+  max-width: 430px;
+}
+
+.adminCustomerToolbar .adminFilterTabs {
+  margin-bottom: 0;
+}
+
+.adminCustomerList {
+  display: flex;
+  flex-direction: column;
+}
+
+.adminCustomerRow {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1.55fr) 100px 108px 105px auto;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid rgba(25, 36, 59, 0.09);
+}
+
+.adminCustomerRow:last-child {
+  border-bottom: 0;
+}
+
+.adminCustomerAvatar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(150deg, #1c3658, #2e567f);
+  color: #f7edda;
+  font-family: var(--display);
+  font-size: 23px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.adminCustomerAvatar.large {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  font-size: 31px;
+}
+
+.adminCustomerMain {
+  min-width: 0;
+}
+
+.adminCustomerMain h3 {
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adminCustomerMain p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 8.5px;
+  line-height: 1.55;
+}
+
+.adminCustomerMain p span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.adminCustomerMetric {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.adminCustomerMetric small {
+  color: var(--muted);
+  font-size: 6.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.adminCustomerMetric b {
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.adminCustomerMetric b.isDebt {
+  color: #99503f;
+}
+
+.adminCustomerMetric b.isClear {
+  color: #3d7357;
+}
+
+.adminCustomerActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.adminCustomerActions .adminOutlineBtn {
+  min-height: 33px;
+  padding: 6px 11px;
+  font-size: 8.5px;
+}
+
+.adminCustomerFormModal {
+  width: min(640px, 100%);
+}
+
+.adminCustomerDetailModal {
+  width: min(900px, 100%);
+}
+
+.adminCustomerDetailBody {
+  padding-bottom: 28px;
+}
+
+.adminCustomerContactCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: rgba(246, 242, 235, 0.45);
+}
+
+.adminCustomerContactCard > div:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.adminCustomerContactCard p {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  color: var(--ink-soft);
+  font-size: 9.5px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.adminCustomerContactCard p svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.adminCustomerContactCard .adminCustomerNotes {
+  margin-top: 6px;
+  padding-left: 9px;
+  border-left: 2px solid var(--gold-light);
+  color: var(--muted);
+  font-style: italic;
+}
+
+.adminCustomerContactCard .adminOutlineBtn {
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 6px 10px;
+  font-size: 8.5px;
+}
+
+.adminCustomerStats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 9px;
+  margin: 14px 0 18px;
+}
+
+.adminCustomerStats > div {
+  min-width: 0;
+  padding: 11px 11px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(255, 253, 249, 0.6);
+}
+
+.adminCustomerStats small {
+  display: block;
+  color: var(--muted);
+  font-size: 6.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.adminCustomerStats b {
+  display: block;
+  overflow: hidden;
+  margin-top: 5px;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adminCustomerStats em {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 7.5px;
+  font-style: normal;
+  line-height: 1.5;
+}
+
+.adminCustomerStats > div.isDebt {
+  border-color: #e4c7bb;
+  background: #fbf0e9;
+}
+
+.adminCustomerStats > div.isDebt b {
+  color: #99503f;
+}
+
+.adminDetailTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 20px 0 9px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+}
+
+.adminDetailTitle svg {
+  color: var(--gold);
+}
+
+.adminHintText {
+  margin: 3px 0 5px;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.7;
+}
+
+.adminDebtList {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.adminDebtList > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  padding: 11px 12px;
+  border: 1px solid rgba(162, 118, 71, 0.2);
+  border-radius: 9px;
+  background: #fcf5ea;
+}
+
+.adminDebtList > div > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 180px;
+}
+
+.adminDebtList b {
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.adminDebtList small {
+  color: var(--muted);
+  font-size: 8.5px;
+  line-height: 1.5;
+}
+
+.adminDebtList strong {
+  color: #99503f;
+  font-family: var(--body);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.adminDebtList .adminPrimaryBtn {
+  min-height: 31px;
+  padding: 6px 10px;
+  font-size: 8px;
+}
+
+.adminPaymentMethods {
+  display: flex;
+  flex-direction: column;
+}
+
+.adminPaymentMethods > div:not(.adminMethodBlock),
+.adminMethodRow {
+  display: grid;
+  grid-template-columns: 105px minmax(40px, 1fr) 32px 92px 34px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid rgba(25, 36, 59, 0.08);
+  background: transparent;
+  color: inherit;
+  font-family: var(--body);
+  text-align: left;
+}
+
+.adminPaymentMethods > div:last-child,
+.adminMethodRow:last-child {
+  border-bottom: 0;
+}
+
+.adminPaymentMethods > div > span,
+.adminMethodRow > span {
+  color: var(--ink-soft);
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.adminPaymentMethods i,
+.adminMethodRow > i {
+  display: block;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(25, 36, 59, 0.1);
+  overflow: hidden;
+}
+
+.adminPaymentMethods i b,
+.adminMethodRow > i b {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #ad8956, #d9bd8f);
+}
+
+.adminPaymentMethods small,
+.adminMethodRow > small {
+  color: var(--muted);
+  font-size: 8px;
+  line-height: 1.4;
+}
+
+.adminPaymentMethods strong,
+.adminMethodRow > strong {
+  color: var(--ink);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.adminPaymentMethods em,
+.adminMethodRow > em {
+  color: var(--muted);
+  font-size: 8px;
+  font-style: normal;
+  text-align: right;
+}
+
+.adminMethodBlock {
+  width: 100%;
+}
+
+.adminMethodRow {
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.adminMethodRow:hover {
+  background: rgba(246, 242, 235, 0.55);
+}
+
+.adminMethodRow.static {
+  cursor: default;
+}
+
+.adminMethodRow.static:hover {
+  background: transparent;
+}
+
+.adminMethodDetail {
+  margin: 2px 0 7px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(246, 242, 235, 0.62);
+}
+
+.adminMethodDetail > div {
+  display: grid;
+  grid-template-columns: 95px minmax(0, 1fr) 130px 115px 88px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(25, 36, 59, 0.07);
+  color: var(--ink-soft);
+  font-size: 8.5px;
+}
+
+.adminMethodDetail > div:last-child {
+  border-bottom: 0;
+}
+
+.adminMethodDetail b {
+  font-size: 8.5px;
+  font-weight: 600;
+}
+
+.adminMethodDetail small {
+  color: var(--muted);
+  font-size: 8px;
+}
+
+.adminMethodDetail strong {
+  font-size: 8.5px;
+  text-align: right;
+}
+
+.adminTopList {
+  display: flex;
+  flex-direction: column;
+}
+
+.adminTopList > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(25, 36, 59, 0.08);
+  color: var(--ink-soft);
+  font-size: 9px;
+}
+
+.adminTopList > div:last-child {
+  border-bottom: 0;
+}
+
+.adminTopList > div > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.adminTopList > div > small {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 8px;
+}
+
+.adminTopList > div > b {
+  flex-shrink: 0;
+  color: var(--ink);
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.adminHistoryOrders {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.adminHistoryOrders > div {
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 253, 249, 0.55);
+}
+
+.adminHistoryOrders > div > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 9px;
+}
+
+.adminHistoryOrders > div > div:first-child b {
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.adminHistoryOrders > div > div:first-child small {
+  color: var(--muted);
+  font-size: 8px;
+}
+
+.adminHistoryOrders > div > div:first-child strong {
+  margin-left: auto;
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.adminHistoryOrders > div > p {
+  margin: 7px 0;
+  color: var(--muted);
+  font-size: 8.5px;
+  line-height: 1.65;
+}
+
+.adminHistoryOrderPay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.adminHistoryOrderPay small {
+  color: var(--muted);
+  font-size: 8.5px;
+}
+
+.adminHistoryOrderPay .adminTextBtn {
+  margin-left: auto;
+  font-size: 8.5px;
+}
+
+.adminPayTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+
+.adminPayTag.paid {
+  background: #e4efe6;
+  color: #36644c;
+}
+
+.adminPayTag.partial {
+  background: #fbf0dc;
+  color: #886127;
+}
+
+.adminPayTag.unpaid {
+  background: #f4e6e2;
+  color: #934e41;
+}
+
+.adminPaymentHistory > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 34px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(25, 36, 59, 0.08);
+}
+
+.adminPaymentHistory > div:last-child {
+  border-bottom: 0;
+}
+
+.adminPaymentHistory > div > span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.adminPaymentHistory b {
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.adminPaymentHistory small {
+  color: var(--muted);
+  font-size: 8px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.adminPaymentHistory > div > strong {
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.adminPaymentModal {
+  width: min(590px, 100%);
+}
+
+.adminPaymentSummary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 17px;
+  margin-bottom: 14px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(246, 242, 235, 0.48);
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.adminPaymentSummary b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.adminPaymentSummary strong {
+  color: #99503f;
+  font-size: 10px;
+}
+
+.adminPaymentModal .adminTextBtn {
+  margin-top: 9px;
+  font-size: 8.5px;
+}
+
+/* ------------------------------ Informe de reportes ----------------------- */
+
+.adminReportControls {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 11px;
+  margin-bottom: 14px;
+  padding: 14px 16px;
+  border: 1px solid rgba(25, 36, 59, 0.1);
+  border-radius: 13px;
+  background: var(--paper-light);
+  box-shadow: 0 17px 34px -30px rgba(25, 43, 70, 0.32);
+}
+
+.adminReportControls .adminField {
+  min-width: 150px;
+}
+
+.adminReportRangePreview {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 39px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: rgba(246, 242, 235, 0.48);
+  color: var(--ink-soft);
+  font-size: 9px;
+}
+
+.adminReportRangePreview svg {
+  color: var(--gold);
+}
+
+.adminReportRefresh {
+  min-height: 39px;
+  width: 39px;
+  margin-left: auto;
+  padding: 0;
+}
+
+.adminReportApplied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+  margin-bottom: 11px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.adminReportApplied > span {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.adminReportApplied svg {
+  color: var(--gold);
+}
+
+.adminReportApplied b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.adminReportApplied small {
+  font-size: 8.5px;
+}
+
+.adminReportStats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+  margin-bottom: 14px;
+}
+
+.adminReportWarning {
+  align-items: center;
+  margin-bottom: 11px;
+}
+
+.adminReportWarning p {
+  flex: 1;
+}
+
+.adminReportWarning .adminOutlineBtn {
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 6px 11px;
+  font-size: 8px;
+}
+
+.adminReportFootnote {
+  margin: -3px 0 13px;
+  color: var(--muted);
+  font-size: 8.5px;
+  line-height: 1.6;
+}
+
+.adminReportTwoCols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 15px;
+  margin-bottom: 15px;
+}
+
+.adminReportPanelFull {
+  margin-bottom: 15px;
+}
+
+.adminPanelMeta {
+  flex-shrink: 0;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 8px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.adminReportDivider {
+  height: 1px;
+  margin: 13px 0 10px;
+  background: var(--line);
+}
+
+.adminReportSubtitle {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--gold);
+  font-size: 6.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.adminAccountBreakdown > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30px 95px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  color: var(--ink-soft);
+  font-size: 8.5px;
+}
+
+.adminAccountBreakdown span small {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 8px;
+}
+
+.adminAccountBreakdown > div > small {
+  color: var(--muted);
+  font-size: 8px;
+}
+
+.adminAccountBreakdown strong {
+  color: var(--ink);
+  font-size: 9px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.adminReportMiniGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.adminReportMiniGrid > div {
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(246, 242, 235, 0.35);
+}
+
+.adminReportMiniGrid small {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 6.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.adminReportMiniGrid b {
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.adminChannelNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.adminChannelNote svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--gold);
+}
+
+.adminChannelNote p {
+  color: var(--muted);
+  font-size: 8.5px;
+  line-height: 1.65;
+}
+
+.adminAgingGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 11px;
+}
+
+.adminAgingGrid > div {
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(246, 242, 235, 0.35);
+}
+
+.adminAgingGrid > div.isLate {
+  border-color: #e4c7bb;
+  background: #fbf0e9;
+}
+
+.adminAgingGrid small {
+  display: block;
+  color: var(--muted);
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.adminAgingGrid b {
+  display: block;
+  margin: 6px 0 2px;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.adminAgingGrid > div.isLate b {
+  color: #99503f;
+}
+
+.adminAgingGrid em {
+  color: var(--muted);
+  font-size: 8px;
+  font-style: normal;
+}
+
+.adminDebtorsReport > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 74px 108px;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(25, 36, 59, 0.08);
+}
+
+.adminDebtorsReport > div:last-child {
+  border-bottom: 0;
+}
+
+.adminDebtorsReport > div > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.adminDebtorsReport b {
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adminDebtorsReport small {
+  color: var(--muted);
+  font-size: 8px;
+  line-height: 1.5;
+}
+
+.adminDebtorsReport em {
+  color: #8b6d3e;
+  font-family: var(--body);
+  font-size: 8.5px;
+  font-style: normal;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.adminDebtorsReport em.isLate {
+  color: #99503f;
+}
+
+.adminDebtorsReport > div > strong {
+  color: #99503f;
+  font-family: var(--body);
+  font-size: 10px;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.reportTopProducts > div > span {
+  display: grid;
+  grid-template-columns: 21px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 7px;
+  row-gap: 2px;
+}
+
+.reportTopProducts > div > span > i {
+  display: grid;
+  grid-row: 1 / span 2;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ice);
+  color: var(--blue);
+  font-family: var(--body);
+  font-size: 7px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.reportTopProducts > div > span > b {
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.05;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reportTopProducts > div > span > small {
+  color: var(--muted);
+  font-size: 8px;
+}
+
+.reportTopProducts > div > em {
+  flex-shrink: 0;
+  color: #3d7357;
+  font-family: var(--body);
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.adminPaymentsListReport > div {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1.1fr) minmax(0, 0.9fr) 88px;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(25, 36, 59, 0.08);
+  color: var(--muted);
+  font-size: 8.5px;
+}
+
+.adminPaymentsListReport > div:last-child {
+  border-bottom: 0;
+}
+
+.adminPaymentsListReport > div.isHeader {
+  padding-top: 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 6.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.adminPaymentsListReport span b {
+  display: block;
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.adminPaymentsListReport span small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 8px;
+}
+
+.adminPaymentsListReport > div > strong {
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 9.5px;
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* --------------------------- Cuentas de cobro ----------------------------- */
+
+.adminAccountList {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 11px;
+}
+
+.adminAccountList > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(246, 242, 235, 0.42);
+}
+
+.adminAccountList > div > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.adminAccountList b {
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.adminAccountList small {
+  color: var(--muted);
+  font-size: 8px;
+}
+
+.adminAccountForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 0.72fr minmax(0, 1.15fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.adminAccountForm .adminOutlineBtn {
+  min-height: 39px;
+  padding-inline: 12px;
 }
 
 /* -------------------------------- Responsive ------------------------------ */
@@ -2393,11 +3535,16 @@
   }
 
   .adminOptionRow {
-    grid-template-columns: 1fr 1fr 34px;
+    grid-template-columns: 1fr 1fr;
   }
 
   .adminOptionRow > .adminField:first-child {
     grid-column: 1 / -1;
+  }
+
+  .adminOptionRow > .adminIconBtn {
+    grid-column: 2;
+    justify-self: start;
   }
 
   .adminImageEditor {
@@ -2551,5 +3698,250 @@
 
   .adminLoginCard {
     padding: 27px 20px 23px;
+  }
+}
+
+@media (max-width: 1180px) {
+  .adminCustomerRow {
+    grid-template-columns: 42px minmax(0, 1.4fr) 96px 104px 102px auto;
+    gap: 9px;
+  }
+
+  .adminCustomerStats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .adminReportStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .adminCustomerRow .adminCustomerActions .adminOutlineBtn {
+    padding-inline: 8px;
+  }
+}
+
+@media (max-width: 900px) {
+  .adminQuickGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .adminCustomerRow {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    gap: 7px 11px;
+    padding: 13px 0;
+  }
+
+  .adminCustomerAvatar {
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
+
+  .adminCustomerMain {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .adminCustomerMetric {
+    display: none;
+  }
+
+  .adminCustomerActions {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .adminCustomerRow::after {
+    content: "";
+    display: none;
+  }
+
+  .adminReportTwoCols {
+    grid-template-columns: 1fr;
+  }
+
+  .adminReportControls {
+    align-items: flex-end;
+  }
+
+  .adminReportRefresh {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 680px) {
+  .adminCustomerToolbar .adminSearch {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .adminCustomerToolbar .adminFilterTabs {
+    flex-wrap: wrap;
+    margin-inline: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .adminCustomerActions .adminOutlineBtn {
+    font-size: 0;
+    width: 32px;
+    min-height: 32px;
+    padding: 0;
+  }
+
+  .adminCustomerActions .adminOutlineBtn::after {
+    content: "Ver";
+    font-size: 8px;
+  }
+
+  .adminCustomerContactCard {
+    flex-wrap: wrap;
+  }
+
+  .adminCustomerContactCard .adminOutlineBtn {
+    margin-left: 69px;
+  }
+
+  .adminCustomerStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .adminPaymentMethods > div:not(.adminMethodBlock),
+  .adminMethodRow {
+    grid-template-columns: 84px minmax(28px, 1fr) 22px 82px 30px;
+    gap: 6px;
+  }
+
+  .adminMethodDetail > div {
+    grid-template-columns: 75px minmax(0, 1fr) 82px;
+  }
+
+  .adminMethodDetail > div > small:nth-of-type(1) {
+    display: none;
+  }
+
+  .adminMethodDetail > div > small:nth-of-type(2) {
+    text-align: right;
+  }
+
+  .adminMethodDetail > div > strong {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .adminAgingGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .adminDebtorsReport > div {
+    grid-template-columns: minmax(0, 1fr) 64px 92px;
+    gap: 7px;
+  }
+
+  .adminReportControls {
+    padding: 12px 13px;
+  }
+
+  .adminReportControls .adminField {
+    flex: 1 1 135px;
+    min-width: 0;
+  }
+
+  .adminReportWarning {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .adminReportWarning .adminOutlineBtn {
+    margin-left: 26px;
+  }
+
+  .adminAccountForm {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .adminAccountForm > .adminField:first-child,
+  .adminAccountForm > .adminField:last-of-type {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 520px) {
+  .adminCustomerRow {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+  }
+
+  .adminCustomerAvatar {
+    width: 34px;
+    height: 34px;
+    font-size: 20px;
+  }
+
+  .adminCustomerMain h3 {
+    font-size: 22px;
+  }
+
+  .adminCustomerActions {
+    gap: 3px;
+  }
+
+  .adminCustomerActions .adminIconBtn {
+    width: 30px;
+    height: 30px;
+  }
+
+  .adminReportStats {
+    gap: 8px;
+  }
+
+  .adminCustomerStats {
+    gap: 7px;
+  }
+
+  .adminCustomerStats b {
+    font-size: 21px;
+  }
+
+  .adminPaymentMethods > div:not(.adminMethodBlock),
+  .adminMethodRow {
+    grid-template-columns: 74px minmax(18px, 1fr) 18px 74px 26px;
+    gap: 5px;
+  }
+
+  .adminPaymentsListReport > div {
+    grid-template-columns: 82px minmax(0, 1.1fr) 84px;
+    gap: 6px;
+  }
+
+  .adminPaymentsListReport > div > span:nth-child(3) {
+    display: none;
+  }
+
+  .adminPaymentsListReport > div.isHeader > span:nth-child(3) {
+    display: none;
+  }
+
+  .adminDebtorsReport > div {
+    grid-template-columns: minmax(0, 1fr) 64px;
+  }
+
+  .adminDebtorsReport > div > em {
+    grid-column: 2;
+    grid-row: 2;
+    text-align: right;
+  }
+
+  .adminDebtorsReport > div > strong {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+  }
+
+  .adminReportMiniGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .adminCustomerContactCard .adminOutlineBtn {
+    margin-left: 0;
   }
 }

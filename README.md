@@ -14,7 +14,9 @@ Tienda online editorial para **Perfumería Azul**, creada a partir de la base Ne
 - **Bolsa persistente** en `localStorage` y validación de stock.
 - **Pedidos reales** registrados en el servidor con código `AZ-AAMMDD-XXXX`. El precio y el total se calculan en el servidor; el navegador no puede alterarlos.
 - **WhatsApp configurable desde el panel**: el cliente recibe un enlace `wa.me` con el resumen del pedido. Si no hay número configurado, puede elegir el contacto dentro de WhatsApp.
-- **Panel `/admin`** protegido con contraseña: resumen de ventas y stock, alta/edición/ocultado/eliminación de productos, carga de imágenes, pedidos y ajustes de la tienda.
+- **Panel `/admin`** protegido con contraseña: resumen, pedidos, clientes/cartera, informes, productos y ajustes.
+- **Clientes y cartera:** ficha por cliente, compras acumuladas, abonos parciales o totales, saldo pendiente, cuentas de cobro, formas de pago, edades de cartera y estado de cuenta.
+- **Informe de reportes:** períodos rápidos y **rango personalizado Desde/Hasta**; ventas confirmadas, cobros, cartera, ticket promedio, costo de ventas, ganancia bruta estimada, margen, productos más vendidos y detalle de pagos.
 - **Inventario**: confirmar un pedido descuenta las unidades de la presentación elegida; cancelar un pedido confirmado las repone.
 - **Diseño responsive** en tienda y panel; navegación móvil, modales y foco visible.
 - **Páginas legales** base: privacidad, términos y condiciones, cambios y devoluciones.
@@ -102,9 +104,11 @@ Rutas principales:
 | Sección | Qué permite |
 | --- | --- |
 | Resumen | Productos publicados, inventario total, pedidos pendientes, ventas confirmadas, pedidos recientes y stock bajo. |
-| Productos | Crear, editar, ocultar/publicar y eliminar fragancias. Editar notas, presentaciones, precios, stock, colores, etiquetas, imagen y orden. |
-| Pedidos | Ver datos de entrega y artículos; confirmar (descuenta stock), marcar entregado o cancelar (repone stock si estaba confirmado). |
-| Ajustes | Número de WhatsApp que recibe los pedidos y tres mensajes de la barra de anuncios. |
+| Productos | Crear, editar, ocultar/publicar y eliminar fragancias. Editar notas, presentaciones, precios, **costo opcional**, stock, etiquetas, imagen y orden. |
+| Pedidos | Ver datos de entrega y artículos; confirmar (descuenta stock), marcar entregado o cancelar (si no hay abonos; repone stock si estaba confirmado). |
+| Clientes | Ficha e historial del cliente, cuentas por cobrar, registro y eliminación de abonos, medios de pago y estado de cuenta. |
+| Informes | Ventas, cobros y cartera por rango de fechas personalizado; ganancia bruta, margen y productos top. |
+| Ajustes | WhatsApp, anuncios y **cuentas de cobro** (caja, Nequi, banco, tarjeta, otro). |
 
 ### Seguridad
 
@@ -116,23 +120,23 @@ Rutas principales:
 - Las imágenes aceptan JPG, PNG, WebP o AVIF de hasta 4 MB y solo pueden subirse con sesión administrativa.
 - Los totales y el stock se validan en el servidor al crear y confirmar pedidos.
 
-> El panel está pensado para un único administrador. Si dos personas editan el catálogo al mismo tiempo, la última escritura prevalece. Para un equipo grande conviene migrar a una base transaccional con control de concurrencia.
+> La base privada usa **concurrencia optimista**: cada escritura incluye el ETag de la versión leída y, si otro proceso la modificó, se reintenta con los datos frescos. Esto protege abonos, stock y pedidos concurrentes sin necesitar otro proveedor. Para un catálogo masivo o varias décadas de historia conviene migrar a PostgreSQL.
 
 ## Arquitectura de datos
 
 ```text
 Vercel Blob privado (AZUL_DATA_READ_WRITE_TOKEN)
-├── data/catalog.json        Productos, presentaciones, precios, stock y orden
-├── data/settings.json       WhatsApp y anuncios
-└── orders/AZ-…json          Pedidos con snapshot de artículos y datos de entrega
+└── data/database.json       Documento único con productos, ajustes, clientes,
+                            pedidos, pagos (abonos) y cuentas de cobro
 
 Vercel Blob público (AZUL_MEDIA_READ_WRITE_TOKEN)
 └── productos/…              Fotografías subidas desde el panel
 ```
 
-- La portada se renderiza en el servidor leyendo el catálogo vigente. La lectura de Blob usa `cache: 0` y `fetchCache = "force-no-store"` para evitar datos obsoletos.
+- `data/database.json` se actualiza con `ifMatch` (ETag fuerte) y reintentos ante conflicto; cada operación —crear pedido, confirmar, abonar, eliminar pago, cambiar catálogo— es una escritura atómica del documento. La primera vez se migran automáticamente `data/catalog.json`, `data/settings.json` y los antiguos `orders/*.json`.
+- La portada se renderiza en el servidor leyendo el catálogo vigente. La lectura de Blob usa `cache: 0` y `fetchCache = "force-no-store"` para evitar datos obsoletos. Vercel Blob puede tener un breve retraso de consistencia después de una escritura; la UI usa la respuesta de su propia operación y los refrescos se hacen contra el origen.
 - Los archivos semilla de `lib/catalog.ts` solo se usan para la primera siembra del Blob o como respaldo si el almacenamiento no está disponible.
-- La bolsa del cliente sigue viviendo en `localStorage`; los datos de entrega se envían al crear el pedido y se guardan en el Blob privado.
+- La bolsa del cliente sigue viviendo en `localStorage`; al crear un pedido se guarda el cliente por teléfono, se vincula el pedido y se registra el abono solo cuando el administrador lo captura.
 - No se procesan pagos en línea. La forma de pago, el envío y la disponibilidad se confirman por WhatsApp.
 
 ## Flujo de compra
@@ -142,7 +146,9 @@ Vercel Blob público (AZUL_MEDIA_READ_WRITE_TOKEN)
 3. `POST /api/orders` valida productos activos y stock, calcula precios y total, y genera el pedido con estado `pending`.
 4. La tienda muestra el código y un botón para abrir WhatsApp con el resumen listo para enviar.
 5. En `/admin` → Pedidos, el equipo pulsa **Confirmar y descontar stock**. El pedido pasa a `confirmed` y el stock se reduce.
-6. Al entregar se marca como `delivered`; si se cancela un pedido confirmado, las unidades vuelven al inventario.
+6. En `/admin` → Clientes puede registrar abonos sobre pedidos confirmados o entregados. Cada abono queda asociado a una cuenta/caja y un método de pago.
+7. El informe permite elegir un período rápido o un rango **Desde/Hasta** y recalcula ventas, cobros, cartera y ganancias. La cartera por antigüedad se muestra siempre al día de hoy.
+8. Al entregar se marca como `delivered`; si se cancela un pedido confirmado sin abonos, las unidades vuelven al inventario. Primero deben eliminarse los abonos registrados.
 
 ## Estructura del proyecto
 
@@ -151,21 +157,36 @@ Vercel Blob público (AZUL_MEDIA_READ_WRITE_TOKEN)
 | `app/page.tsx` | Portada dinámica: lee catálogo y ajustes desde Blob |
 | `app/admin/page.tsx` | Panel protegido (Server Component) |
 | `app/admin/login/page.tsx` | Acceso administrativo |
-| `app/api/admin/*` | Login, logout, catálogo, pedidos, ajustes y carga de imágenes |
+| `app/api/admin/*` | Login, logout, catálogo, pedidos, clientes, cuentas de cobro, pagos, informes, ajustes y carga de imágenes |
 | `app/api/orders/route.ts` | Creación y validación de pedidos públicos |
 | `app/globals.css` | Sistema visual de la tienda |
 | `app/admin/admin.css` | Sistema visual del panel |
 | `components/Storefront.tsx` | Catálogo, bolsa, checkout y modal de producto |
 | `components/AromaQuiz.tsx` | Test olfativo |
-| `components/AdminDashboard.tsx` | Gestión de productos, pedidos y ajustes |
+| `components/AdminDashboard.tsx` | Resumen, productos, pedidos, ajustes y cuentas de cobro |
+| `components/AdminCustomersPanel.tsx` | Clientes, cartera, estado de cuenta y abonos |
+| `components/AdminReportsPanel.tsx` | Informe con períodos rápidos y rango personalizado |
 | `components/AdminLoginForm.tsx` | Formulario de acceso |
 | `lib/catalog.ts` | Tipos, catálogo semilla y utilidades de formato |
-| `lib/store.ts` | Acceso a Vercel Blob, validación, pedidos y stock |
+| `lib/store.ts` | Base única en Blob con concurrencia optimista, pedidos, clientes, pagos, stock e informes |
 | `lib/auth.ts` | Hash scrypt, firma y verificación de sesión |
 | `scripts/hash-admin-password.mjs` | Utilidad para generar `ADMIN_PASSWORD_HASH` |
 | `public/logo-azul*.png` | Logo original y versiones recortadas/claras |
 | `public/products/*.svg` | Ilustraciones originales del catálogo inicial |
 | `public/images/esencia-ambar.webp` | Fotografía editorial optimizada |
+
+## Alcance actual y siguientes fases
+
+Ya están implementadas las prioridades 1 y 2:
+
+- Clientes y cartera con abonos, cuentas de cobro, eliminación de pagos y estado de cuenta.
+- Informe comercial con fechas rápidas y rango personalizado, costo de ventas y ganancia bruta a partir del costo por presentación.
+
+Siguen pendientes las fases posteriores del roadmap:
+
+- Módulo de compras/proveedores y registro de gastos operativos: hoy la ganancia bruta usa el costo por presentación y no descuenta gastos de operación.
+- Edición de pedidos, descuentos, venta manual y recibos imprimibles.
+- Colores con stock, galería múltiple, recorte de imágenes, combos dinámicos, categorías/subcategorías y campos fiscales del checkout.
 
 ## Diseño
 

@@ -5,6 +5,7 @@ export type ProductOption = {
   label: string;
   price: number;
   stock: number;
+  cost?: number;
 };
 
 export type OlfactiveNotes = {

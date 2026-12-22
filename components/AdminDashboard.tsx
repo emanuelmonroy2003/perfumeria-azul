@@ -2,6 +2,7 @@
 
 import {
   AlertTriangle,
+  BarChart3,
   Ban,
   CheckCircle2,
   Clock,
@@ -24,11 +25,15 @@ import {
   TrendingUp,
   Truck,
   Upload,
+  Users,
+  Wallet,
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import AdminCustomersPanel from "@/components/AdminCustomersPanel";
+import AdminReportsPanel from "@/components/AdminReportsPanel";
 import {
   familyFilters,
   formatPrice,
@@ -37,11 +42,18 @@ import {
   type Product,
   type StoreSettings,
 } from "@/lib/catalog";
-import type { OrderRecord, OrderStatus } from "@/lib/store";
+import type {
+  Customer,
+  OrderRecord,
+  OrderStatus,
+  PaymentAccount,
+  PaymentMethod,
+  PaymentRecord,
+} from "@/lib/store";
 
-type AdminTab = "overview" | "products" | "orders" | "settings";
+type AdminTab = "overview" | "orders" | "customers" | "reports" | "products" | "settings";
 type Notice = { kind: "success" | "error"; text: string } | null;
-type OptionDraft = { id: string; label: string; price: string; stock: string };
+type OptionDraft = { id: string; label: string; price: string; cost: string; stock: string };
 type ProductDraft = {
   id: string;
   name: string;
@@ -67,11 +79,15 @@ type ProductDraft = {
   createdAt?: string;
 };
 type SettingsDraft = { whatsappNumber: string; announcement: [string, string, string] };
+type AccountDraft = { name: string; method: PaymentMethod; detail: string };
 
 type AdminDashboardProps = {
   initialProducts: Product[];
   initialSettings: StoreSettings;
   initialOrders: OrderRecord[];
+  initialCustomers: Customer[];
+  initialPayments: PaymentRecord[];
+  initialPaymentAccounts: PaymentAccount[];
   storageReady: boolean;
   initialError?: string;
 };
@@ -81,6 +97,14 @@ const STATUS_LABELS: Record<OrderStatus, string> = {
   confirmed: "Confirmado",
   delivered: "Entregado",
   cancelled: "Cancelado",
+};
+const PAYMENT_METHODS: PaymentMethod[] = ["efectivo", "nequi", "transferencia", "tarjeta", "otro"];
+const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  efectivo: "Efectivo",
+  nequi: "Nequi",
+  transferencia: "Transferencia",
+  tarjeta: "Tarjeta",
+  otro: "Otro",
 };
 const FAMILY_LABELS: Record<FamilyId, string> = {
   frescos: "Frescos",
@@ -179,7 +203,7 @@ function emptyDraft(productCount: number): ProductDraft {
     tagline: "",
     description: "",
     notes: { top: "", heart: "", base: "" },
-    options: [{ id: "100ml", label: "100 ml", price: "", stock: "10" }],
+    options: [{ id: "100ml", label: "100 ml", price: "", cost: "", stock: "10" }],
     image: "/logo-azul.png",
     imageAlt: "",
     badge: "",
@@ -213,6 +237,7 @@ function draftFromProduct(product: Product, index: number): ProductDraft {
       id: option.id,
       label: option.label,
       price: String(option.price),
+      cost: typeof option.cost === "number" ? String(option.cost) : "",
       stock: String(option.stock),
     })),
     image: product.image,
@@ -254,6 +279,7 @@ function productFromDraft(
       id: option.id,
       label: option.label.trim(),
       price: Number(option.price),
+      cost: option.cost === "" ? undefined : Number(option.cost),
       stock: Number(option.stock),
     })),
     image: draft.image.trim(),
@@ -276,6 +302,9 @@ export default function AdminDashboard({
   initialProducts,
   initialSettings,
   initialOrders,
+  initialCustomers,
+  initialPayments,
+  initialPaymentAccounts,
   storageReady,
   initialError,
 }: AdminDashboardProps) {
@@ -283,6 +312,9 @@ export default function AdminDashboard({
   const [tab, setTab] = useState<AdminTab>("overview");
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [orders, setOrders] = useState<OrderRecord[]>(initialOrders);
+  const [customers, setCustomers] = useState<Customer[]>(initialCustomers);
+  const [payments, setPayments] = useState<PaymentRecord[]>(initialPayments);
+  const [paymentAccounts, setPaymentAccounts] = useState<PaymentAccount[]>(initialPaymentAccounts);
   const [settings, setSettings] = useState<StoreSettings>(initialSettings);
   const [settingsDraft, setSettingsDraft] = useState<SettingsDraft>({
     whatsappNumber: initialSettings.whatsappNumber,
@@ -300,6 +332,9 @@ export default function AdminDashboard({
   const [refreshing, setRefreshing] = useState(false);
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [accountDraft, setAccountDraft] = useState<AccountDraft>({ name: "", method: "efectivo", detail: "" });
+  const [accountBusy, setAccountBusy] = useState(false);
+  const [dataVersion, setDataVersion] = useState(0);
 
   useEffect(() => {
     if (!notice) return;
@@ -323,6 +358,9 @@ export default function AdminDashboard({
     )
     .slice(0, 8);
   const recentOrders = orders.slice(0, 5);
+  const totalReceivable = orders
+    .filter((order) => order.status === "confirmed" || order.status === "delivered")
+    .reduce((sum, order) => sum + Math.max(0, order.total - (order.paidTotal || 0)), 0);
 
   const filteredProducts = useMemo(() => {
     const query = productQuery
@@ -401,7 +439,7 @@ export default function AdminDashboard({
             ...current,
             options: [
               ...current.options,
-              { id: newOptionId(current.options), label: "50 ml", price: "", stock: "10" },
+              { id: newOptionId(current.options), label: "50 ml", price: "", cost: "", stock: "10" },
             ],
           }
         : current,
@@ -517,21 +555,62 @@ export default function AdminDashboard({
     }
   };
 
-  const refreshOrders = async () => {
-    if (refreshing) return;
+  const refreshAdminData = async (): Promise<void> => {
     setRefreshing(true);
     try {
-      const [ordersResult, catalogResult] = await Promise.all([
-        apiFetch<{ orders: OrderRecord[] }>("/api/admin/orders"),
-        apiFetch<{ products: Product[] }>("/api/admin/catalog"),
-      ]);
-      setOrders(ordersResult.orders);
-      setProducts(catalogResult.products);
-      notify("success", "Pedidos y stock actualizados.");
+      const data = await apiFetch<{
+        products: Product[];
+        orders: OrderRecord[];
+        customers: Customer[];
+        payments: PaymentRecord[];
+        paymentAccounts: PaymentAccount[];
+      }>("/api/admin/data");
+      setProducts(data.products);
+      setOrders(data.orders);
+      setCustomers(data.customers);
+      setPayments(data.payments);
+      setPaymentAccounts(data.paymentAccounts);
+      setDataVersion((current) => current + 1);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const refreshOrders = async () => {
+    if (refreshing) return;
+    try {
+      await refreshAdminData();
+      notify("success", "Datos, pedidos y cartera actualizados.");
+    } catch (error) {
+      notify("error", errorMessage(error));
+    }
+  };
+
+  const addPaymentAccount = async () => {
+    if (accountBusy) return;
+    setAccountBusy(true);
+    try {
+      await apiFetch("/api/admin/payment-accounts", { method: "POST", body: JSON.stringify(accountDraft) });
+      await refreshAdminData();
+      setAccountDraft({ name: "", method: accountDraft.method, detail: "" });
+      notify("success", "Cuenta de cobro agregada.");
     } catch (error) {
       notify("error", errorMessage(error));
     } finally {
-      setRefreshing(false);
+      setAccountBusy(false);
+    }
+  };
+
+  const removePaymentAccount = async (account: PaymentAccount) => {
+    if (!window.confirm(`¿Eliminar la cuenta de cobro «${account.name}»? Solo es posible si no tiene pagos asociados.`)) {
+      return;
+    }
+    try {
+      await apiFetch(`/api/admin/payment-accounts/${account.id}`, { method: "DELETE" });
+      await refreshAdminData();
+      notify("success", "Cuenta de cobro eliminada.");
+    } catch (error) {
+      notify("error", errorMessage(error));
     }
   };
 
@@ -581,15 +660,19 @@ export default function AdminDashboard({
 
   const navItems: Array<{ id: AdminTab; label: string; icon: LucideIcon }> = [
     { id: "overview", label: "Resumen", icon: LayoutDashboard },
-    { id: "products", label: "Productos", icon: Package },
     { id: "orders", label: "Pedidos", icon: ShoppingBag },
+    { id: "customers", label: "Clientes", icon: Users },
+    { id: "reports", label: "Informes", icon: BarChart3 },
+    { id: "products", label: "Productos", icon: Package },
     { id: "settings", label: "Ajustes", icon: Settings },
   ];
   const tabTitles: Record<AdminTab, { title: string; lead: string }> = {
     overview: { title: "Hola, Azul.", lead: "Esto es lo que está pasando hoy en tu tienda." },
     products: { title: "Tu colección.", lead: "Crea, edita y publica las fragancias que ven tus clientes." },
     orders: { title: "Pedidos.", lead: "Confirma pedidos, descuenta stock y acompáñalos hasta la entrega." },
-    settings: { title: "Ajustes de la tienda.", lead: "Define el WhatsApp que recibe los pedidos y los mensajes de portada." },
+    customers: { title: "Tus clientes.", lead: "Cartera, abonos e historial de compras en un solo lugar." },
+    reports: { title: "Informes.", lead: "Ventas, cobros y cartera por período con fechas flexibles." },
+    settings: { title: "Ajustes de la tienda.", lead: "Define el WhatsApp, los anuncios y las cuentas donde entra el dinero." },
   };
 
   return (
@@ -614,7 +697,7 @@ export default function AdminDashboard({
               >
                 <Icon size={18} />
                 <span>{item.label}</span>
-                {item.id === "orders" && pendingOrders > 0 && <i>{pendingOrders}</i>}
+                {item.id === "orders" && pendingOrders > 0 && <i aria-hidden="true">{pendingOrders}</i>}
               </button>
             );
           })}
@@ -799,6 +882,18 @@ export default function AdminDashboard({
                       {settings.whatsappNumber
                         ? "Los pedidos ya pueden llegar directo a tu chat."
                         : "Aún no hay un número que reciba los pedidos."}
+                    </small>
+                  </span>
+                  <ExternalLink size={16} />
+                </button>
+                <button type="button" className="adminQuickCard" onClick={() => setTab("customers")}>
+                  <div className="adminQuickIcon"><Wallet size={21} /></div>
+                  <span>
+                    <b>Cartera por cobrar</b>
+                    <small>
+                      {totalReceivable > 0
+                        ? `${formatPrice(totalReceivable)} pendientes de cobro.`
+                        : "Sin saldos pendientes. Todo está al día."}
                     </small>
                   </span>
                   <ExternalLink size={16} />
@@ -1014,6 +1109,25 @@ export default function AdminDashboard({
             </section>
           )}
 
+          {tab === "customers" && (
+            <AdminCustomersPanel
+              customers={customers}
+              orders={orders}
+              payments={payments}
+              accounts={paymentAccounts}
+              onRefresh={refreshAdminData}
+              notify={notify}
+            />
+          )}
+
+          {tab === "reports" && (
+            <AdminReportsPanel
+              key={dataVersion}
+              onOpenCustomers={() => setTab("customers")}
+              onOpenProducts={() => setTab("products")}
+            />
+          )}
+
           {tab === "settings" && (
             <section className="adminTabPanel" aria-label="Ajustes de la tienda">
               <div className="adminSettingsGrid">
@@ -1079,6 +1193,70 @@ export default function AdminDashboard({
                         <b>{settingsDraft.announcement[1] || "Mensaje 2"}</b><i>✦</i>
                         <b>{settingsDraft.announcement[2] || "Mensaje 3"}</b>
                       </div>
+                    </div>
+                  </div>
+                  <div className="adminSettingBlock">
+                    <div className="adminSettingIntro">
+                      <div className="adminQuickIcon"><Wallet size={21} /></div>
+                      <div>
+                        <h3>Cuentas de cobro</h3>
+                        <p>Registra la caja, Nequi o cuenta bancaria donde entra el dinero. Luego podrás elegirla al registrar cada abono en Clientes.</p>
+                      </div>
+                    </div>
+                    <div className="adminAccountList">
+                      {paymentAccounts.length === 0 ? (
+                        <p className="adminHintText">Aún no hay cuentas de cobro. Agrega la primera aquí abajo.</p>
+                      ) : paymentAccounts.map((account) => (
+                        <div key={account.id}>
+                          <span>
+                            <b>{account.name}</b>
+                            <small>{PAYMENT_METHOD_LABELS[account.method]}{account.detail ? ` · ${account.detail}` : ""}</small>
+                          </span>
+                          <button
+                            type="button"
+                            className="adminIconBtn isDanger"
+                            onClick={() => removePaymentAccount(account)}
+                            aria-label={`Eliminar cuenta ${account.name}`}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="adminAccountForm">
+                      <label className="adminField">
+                        Nombre de la cuenta
+                        <input
+                          value={accountDraft.name}
+                          onChange={(event) => setAccountDraft({ ...accountDraft, name: event.target.value })}
+                          placeholder="Caja principal / Nequi Azul"
+                        />
+                      </label>
+                      <label className="adminField">
+                        Método
+                        <select
+                          value={accountDraft.method}
+                          onChange={(event) => setAccountDraft({ ...accountDraft, method: event.target.value as PaymentMethod })}
+                        >
+                          {PAYMENT_METHODS.map((method) => <option key={method} value={method}>{PAYMENT_METHOD_LABELS[method]}</option>)}
+                        </select>
+                      </label>
+                      <label className="adminField">
+                        Detalle
+                        <input
+                          value={accountDraft.detail}
+                          onChange={(event) => setAccountDraft({ ...accountDraft, detail: event.target.value })}
+                          placeholder="Nequi 300 123 4567 / Ahorros Bancolombia"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className="adminOutlineBtn"
+                        onClick={addPaymentAccount}
+                        disabled={accountBusy || accountDraft.name.trim().length < 2}
+                      >
+                        {accountBusy ? <Loader2 size={15} className="isSpinning" /> : <Plus size={15} />} Agregar cuenta
+                      </button>
                     </div>
                   </div>
                   {settingsError && <p className="adminFormError" role="alert">{settingsError}</p>}
@@ -1180,7 +1358,7 @@ export default function AdminDashboard({
 
               <section className="adminFormSection">
                 <div className="adminFormSectionHead">
-                  <h3>Presentaciones y stock</h3>
+                  <h3>Presentaciones, precios y costos</h3>
                   <button type="button" className="adminOutlineBtn" onClick={addOption}>
                     <Plus size={15} /> Añadir presentación
                   </button>
@@ -1197,7 +1375,11 @@ export default function AdminDashboard({
                         <input value={option.price} onChange={(event) => updateOption(option.id, { price: event.target.value })} type="number" min={0} step={100} placeholder="219000" required />
                       </label>
                       <label className="adminField">
-                        Unidades disponibles
+                        Costo COP <small>Opcional</small>
+                        <input value={option.cost} onChange={(event) => updateOption(option.id, { cost: event.target.value })} type="number" min={0} step={100} placeholder="Para calcular ganancia" />
+                      </label>
+                      <label className="adminField">
+                        Stock
                         <input value={option.stock} onChange={(event) => updateOption(option.id, { stock: event.target.value })} type="number" min={0} step={1} placeholder="10" required />
                       </label>
                       <button
@@ -1213,6 +1395,7 @@ export default function AdminDashboard({
                     </div>
                   ))}
                 </div>
+                <small className="adminOptionHint">El costo es opcional. Si lo registras, los informes podrán calcular el costo de ventas y la ganancia bruta.</small>
               </section>
 
               <section className="adminFormSection">

@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import AdminDashboard from "@/components/AdminDashboard";
 import { isAdminAuthenticated } from "@/lib/auth";
 import { defaultStoreSettings, products as fallbackProducts } from "@/lib/catalog";
-import { getAdminData, listOrders, type OrderRecord } from "@/lib/store";
+import { getAdminData, type Customer, type OrderRecord, type PaymentAccount, type PaymentRecord } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -10,12 +10,15 @@ export const fetchCache = "force-no-store";
 export default async function AdminPage() {
   if (!isAdminAuthenticated()) redirect("/admin/login");
   try {
-    const [data, orders] = await Promise.all([getAdminData(), listOrders()]);
+    const data = await getAdminData();
     return (
       <AdminDashboard
         initialProducts={data.products}
         initialSettings={data.settings}
-        initialOrders={orders}
+        initialOrders={data.orders}
+        initialCustomers={data.customers}
+        initialPayments={data.payments}
+        initialPaymentAccounts={data.paymentAccounts}
         storageReady={data.storageReady}
       />
     );
@@ -30,6 +33,9 @@ export default async function AdminPage() {
         }))}
         initialSettings={{ ...defaultStoreSettings, announcement: [...defaultStoreSettings.announcement] as typeof defaultStoreSettings.announcement }}
         initialOrders={[] as OrderRecord[]}
+        initialCustomers={[] as Customer[]}
+        initialPayments={[] as PaymentRecord[]}
+        initialPaymentAccounts={[] as PaymentAccount[]}
         storageReady={false}
         initialError="No pudimos cargar los datos guardados. Revisa la conexión con Vercel Blob e intenta de nuevo."
       />
