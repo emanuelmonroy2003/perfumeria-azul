@@ -8,7 +8,6 @@ import {
   Check,
   CheckCircle2,
   Copy,
-  Gift,
   Heart,
   Leaf,
   Menu,

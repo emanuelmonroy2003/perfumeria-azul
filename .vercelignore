@@ -1,6 +1,10 @@
 .git
+.next
+.pnpm-store
+.vercel
 .pw
 .screenshots
+node_modules
 .env*
 README.md
 supabase-setup.sql
