@@ -156,9 +156,7 @@ export default function Storefront() {
       elements.forEach((element) => element.classList.add("isVisible"));
       return;
     }
-    let frame = 0;
     const reveal = () => {
-      frame = 0;
       const triggerLine = window.innerHeight * 0.9;
       elements.forEach((element) => {
         // También revela lo que quedó por encima si la persona saltó una sección
@@ -166,16 +164,14 @@ export default function Storefront() {
         if (element.getBoundingClientRect().top < triggerLine) element.classList.add("isVisible");
       });
     };
-    const onScrollOrResize = () => {
-      if (!frame) frame = window.requestAnimationFrame(reveal);
-    };
     reveal();
-    window.addEventListener("scroll", onScrollOrResize, { passive: true });
-    window.addEventListener("resize", onScrollOrResize);
+    const fallbackTimer = window.setTimeout(reveal, 400);
+    window.addEventListener("scroll", reveal, { passive: true });
+    window.addEventListener("resize", reveal);
     return () => {
-      if (frame) window.cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", onScrollOrResize);
-      window.removeEventListener("resize", onScrollOrResize);
+      window.clearTimeout(fallbackTimer);
+      window.removeEventListener("scroll", reveal);
+      window.removeEventListener("resize", reveal);
     };
   }, []);
 
