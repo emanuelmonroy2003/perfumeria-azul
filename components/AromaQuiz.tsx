@@ -2,7 +2,7 @@
 
 import { ArrowLeft, ArrowRight, Check, RefreshCw, Sparkles } from "lucide-react";
 import { useState } from "react";
-import { formatPrice, getLowestPrice, products, type Product } from "@/lib/catalog";
+import { formatPrice, getLowestPrice, type Product } from "@/lib/catalog";
 
 type Mood = "luz" | "floral" | "calidez" | "caracter" | "regalo";
 type Moment = "dia" | "noche" | "ambos";
@@ -10,6 +10,7 @@ type Answers = { mood?: Mood; moment?: Moment; intensity?: number };
 
 type AromaQuizProps = {
   onViewProduct: (product: Product) => void;
+  products: Product[];
 };
 
 const moodOptions: Array<{ value: Mood; label: string; hint: string; glyph: string }> = [
@@ -32,7 +33,7 @@ const intensityOptions: Array<{ value: number; label: string; hint: string }> = 
   { value: 5, label: "Intensa y envolvente", hint: "Para que te recuerden." },
 ];
 
-function getResult(answers: Required<Answers>): Product {
+function getResult(answers: Required<Answers>, products: Product[]): Product {
   const gift = products.find((product) => product.family === "sets");
   if (answers.mood === "regalo" && gift) return gift;
   const candidates = products
@@ -51,7 +52,7 @@ function getResult(answers: Required<Answers>): Product {
   return candidates[0].product;
 }
 
-export default function AromaQuiz({ onViewProduct }: AromaQuizProps) {
+export default function AromaQuiz({ onViewProduct, products }: AromaQuizProps) {
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Answers>({});
   const [result, setResult] = useState<Product | null>(null);
@@ -83,7 +84,7 @@ export default function AromaQuiz({ onViewProduct }: AromaQuizProps) {
   const pickIntensity = (value: number) => {
     const full = { ...answers, intensity: value } as Required<Answers>;
     setAnswers(full);
-    setResult(getResult(full));
+    setResult(getResult(full, products));
     setStep(3);
   };
 

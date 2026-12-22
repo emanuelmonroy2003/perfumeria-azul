@@ -35,6 +35,21 @@ export type Product = {
   trail: 1 | 2 | 3 | 4 | 5;
   moments: Array<"dia" | "noche" | "ambos">;
   quizMood: "luz" | "floral" | "calidez" | "caracter" | "regalo";
+  active?: boolean;
+  sortOrder?: number;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+export type StoreSettings = {
+  whatsappNumber: string;
+  announcement: [string, string, string];
+  updatedAt?: string;
+};
+
+export const defaultStoreSettings: StoreSettings = {
+  whatsappNumber: "",
+  announcement: ["Fragancias de autor", "Envíos a toda Colombia", "Atención personalizada por WhatsApp"],
 };
 
 export const products: Product[] = [

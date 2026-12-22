@@ -31,11 +31,10 @@ import {
   getLowestPrice,
   noteKeywords,
   normalizeText,
-  products,
-  productsById,
   type FamilyId,
   type Product,
   type ProductOption,
+  type StoreSettings,
 } from "@/lib/catalog";
 
 type CartLine = {
@@ -62,6 +61,10 @@ type OrderSummary = {
 
 type CartStep = "bag" | "details" | "success";
 type SortMode = "featured" | "price-asc" | "price-desc";
+type StorefrontProps = {
+  initialProducts: Product[];
+  settings: StoreSettings;
+};
 
 const STORAGE_KEY = "perfumeria-azul-bag-v1";
 const EMPTY_CUSTOMER: Customer = { name: "", phone: "", city: "", address: "", notes: "" };
@@ -74,7 +77,12 @@ function cartLineKey(line: CartLine): string {
   return `${line.productId}::${line.optionId}`;
 }
 
-export default function Storefront() {
+export default function Storefront({ initialProducts, settings }: StorefrontProps) {
+  const products = initialProducts;
+  const productsById = useMemo(
+    () => Object.fromEntries(products.map((product) => [product.id, product])) as Record<string, Product>,
+    [products],
+  );
   const [cart, setCart] = useState<CartLine[]>([]);
   const [cartReady, setCartReady] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
@@ -92,10 +100,11 @@ export default function Storefront() {
   const [customer, setCustomer] = useState<Customer>(EMPTY_CUSTOMER);
   const [formError, setFormError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [sending, setSending] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const whatsappDigits = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "").replace(/\D/g, "");
+  const whatsappDigits = (settings.whatsappNumber || "").replace(/\D/g, "");
   const hasWhatsappNumber = /^\d{10,15}$/.test(whatsappDigits);
   const generalWhatsappUrl = `https://wa.me/${hasWhatsappNumber ? whatsappDigits : ""}?text=${encodeURIComponent(
     "Hola, Perfumería Azul. Quiero recibir asesoría para elegir mi fragancia.",
@@ -299,9 +308,9 @@ export default function Storefront() {
     window.setTimeout(() => searchRef.current?.focus({ preventScroll: true }), 650);
   };
 
-  const submitOrder = (event: React.FormEvent<HTMLFormElement>) => {
+  const submitOrder = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!cartLines.length) return;
+    if (!cartLines.length || sending) return;
     const name = customer.name.trim();
     const phoneDigits = customer.phone.replace(/\D/g, "");
     const city = customer.city.trim();
@@ -325,48 +334,51 @@ export default function Storefront() {
       return;
     }
 
-    const now = new Date();
-    const code = `AZ-${String(now.getFullYear()).slice(-2)}${String(now.getMonth() + 1).padStart(2, "0")}${String(
-      now.getDate(),
-    ).padStart(2, "0")}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
-    const itemLines = cartLines
-      .map(
-        (line, index) =>
-          `${index + 1}. ${line.product.name} · ${line.option.label} · Cantidad: ${line.quantity} — ${formatPrice(
-            line.lineTotal,
-          )}`,
-      )
-      .join("\n");
-    const message = [
-      "Hola, Perfumería Azul. Quiero confirmar este pedido:",
-      "",
-      `*Pedido:* ${code}`,
-      "",
-      "*Mis fragancias*",
-      itemLines,
-      "",
-      `*Total:* ${formatPrice(cartTotal)}`,
-      "",
-      "*Datos de entrega*",
-      `Nombre: ${name}`,
-      `WhatsApp: ${phoneDigits}`,
-      `Ciudad: ${city}`,
-      `Dirección: ${address}`,
-      notes ? `Notas: ${notes}` : "",
-      "",
-      "Quedo atento/a a la confirmación de disponibilidad, envío y medio de pago. Gracias.",
-    ]
-      .filter((line, index, all) => !(line === "" && all[index - 1] === ""))
-      .join("\n");
-    const url = `https://wa.me/${hasWhatsappNumber ? whatsappDigits : ""}?text=${encodeURIComponent(message)}`;
-
-    window.open(url, "_blank", "noopener,noreferrer");
-    setOrder({ code, message, url, total: cartTotal, count: cartCount });
-    setCart([]);
-    setCustomer(EMPTY_CUSTOMER);
     setFormError(null);
-    setCopied(false);
-    setCartStep("success");
+    setSending(true);
+    try {
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: cartLines.map((line) => ({
+            productId: line.productId,
+            optionId: line.optionId,
+            quantity: line.quantity,
+          })),
+          customer: { name, phone: phoneDigits, city, address, notes },
+        }),
+      });
+      const data = (await response.json().catch(() => null)) as
+        | {
+            order?: { code: string; total: number; items: Array<{ quantity: number }> };
+            message?: string;
+            whatsappUrl?: string;
+            error?: string;
+          }
+        | null;
+      if (!response.ok || !data?.order || !data.message || !data.whatsappUrl) {
+        throw new Error(data?.error || "No pudimos registrar tu pedido. Intenta de nuevo.");
+      }
+      const count = data.order.items.reduce((sum, item) => sum + item.quantity, 0);
+      setOrder({
+        code: data.order.code,
+        message: data.message,
+        url: data.whatsappUrl,
+        total: data.order.total,
+        count,
+      });
+      setCart([]);
+      setCustomer(EMPTY_CUSTOMER);
+      setCopied(false);
+      setCartStep("success");
+    } catch (error) {
+      setFormError(
+        error instanceof Error ? error.message : "No pudimos registrar tu pedido. Revisa tu conexión e intenta de nuevo.",
+      );
+    } finally {
+      setSending(false);
+    }
   };
 
   const copyOrder = async () => {
@@ -399,11 +411,11 @@ export default function Storefront() {
 
       <div className="announcement">
         <div className="container announcementInner">
-          <span className="announcementOptional">Fragancias de autor</span>
+          <span className="announcementOptional">{settings.announcement[0]}</span>
           <i aria-hidden="true">✦</i>
-          <span>Envíos a toda Colombia</span>
+          <span>{settings.announcement[1]}</span>
           <i aria-hidden="true">✦</i>
-          <span className="announcementOptional">Atención personalizada por WhatsApp</span>
+          <span className="announcementOptional">{settings.announcement[2]}</span>
         </div>
       </div>
 
@@ -753,7 +765,9 @@ export default function Storefront() {
           </div>
         </section>
 
-        <AromaQuiz onViewProduct={openDetail} />
+        {products.some((product) => product.family !== "sets") && (
+          <AromaQuiz onViewProduct={openDetail} products={products} />
+        )}
 
         <section id="esencia" className="storySection section">
           <div className="container storyGrid">
@@ -1132,8 +1146,8 @@ export default function Storefront() {
                 </div>
                 <p className="successHelp">
                   {hasWhatsappNumber
-                    ? "Abrimos WhatsApp con tu pedido escrito. Envíanos el mensaje para confirmar disponibilidad, envío y pago."
-                    : "Abrimos WhatsApp con tu pedido escrito. Elige el contacto de Perfumería Azul y envíanos el mensaje para confirmar tu compra."}
+                    ? "Tu pedido quedó registrado. Abre WhatsApp y envíanos el resumen para confirmar disponibilidad, envío y pago."
+                    : "Tu pedido quedó registrado. Abre WhatsApp, elige el contacto de Perfumería Azul y envíanos el resumen para confirmar tu compra."}
                 </p>
                 <a className="btn btnWhatsApp btnFull" href={order.url} target="_blank" rel="noopener noreferrer">
                   <MessageCircle size={18} /> Abrir WhatsApp con mi pedido
@@ -1328,8 +1342,8 @@ export default function Storefront() {
                   </div>
                   <small>El envío se coordina al confirmar tu pedido.</small>
                 </div>
-                <button type="submit" className="btn btnWhatsApp btnFull checkoutSubmit">
-                  <MessageCircle size={18} /> Preparar pedido en WhatsApp
+                <button type="submit" className="btn btnWhatsApp btnFull checkoutSubmit" disabled={sending}>
+                  <MessageCircle size={18} /> {sending ? "Registrando pedido..." : "Preparar pedido en WhatsApp"}
                 </button>
                 <p className="secureNote">
                   <Check size={13} /> No se realiza ningún cobro aquí. Revisarás el mensaje antes de enviarlo.

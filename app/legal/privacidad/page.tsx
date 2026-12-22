@@ -22,9 +22,10 @@ export default function PrivacidadPage() {
 
       <h2>Qué datos recibimos</h2>
       <p>
-        Cuando preparas un pedido puedes incluir tu nombre, número de WhatsApp, ciudad, dirección de entrega y notas
-        adicionales. Estos datos se escriben únicamente en tu navegador y se incorporan al mensaje que tú decides
-        enviarnos por WhatsApp. Esta página no transmite ni almacena el formulario en un servidor propio.
+        Cuando preparas un pedido incluyes tu nombre, número de WhatsApp, ciudad, dirección de entrega y notas
+        adicionales. Al confirmar el formulario, esos datos se envían a nuestro sistema de gestión alojado en Vercel y
+        se guardan en un almacenamiento privado (Vercel Blob) junto con las fragancias elegidas, el total, el estado y
+        un código de pedido. La tienda no solicita ni almacena datos de tarjetas, cuentas bancarias ni contraseñas.
       </p>
       <p>
         Si nos contactas directamente, recibiremos la información que decidas compartirnos, como tu nombre, número de
@@ -39,8 +40,10 @@ export default function PrivacidadPage() {
         <li>Cumplir obligaciones legales, contables o tributarias cuando correspondan.</li>
       </ul>
       <p>
-        No vendemos ni alquilamos tus datos. Solo los compartimos con quienes apoyan la operación logística o de pagos
-        cuando resulte necesario para completar tu compra, o cuando exista una obligación legal.
+        No vendemos ni alquilamos tus datos. Solo los compartimos con proveedores que apoyan la operación técnica,
+        logística o de pagos cuando resulte necesario para atender tu compra, o cuando exista una obligación legal.
+        Vercel presta el alojamiento de la tienda y el almacenamiento privado de los pedidos; WhatsApp, un servicio de
+        Meta, transporta la conversación y el resumen que tú decides enviarnos.
       </p>
 
       <h2>WhatsApp y servicios de terceros</h2>
@@ -54,14 +57,17 @@ export default function PrivacidadPage() {
       <p>
         Usamos el almacenamiento local de tu navegador para recordar las fragancias que agregaste a la bolsa. Esta
         información permanece en tu dispositivo y puedes borrarla vaciando la bolsa o limpiando los datos del sitio.
-        No utilizamos cookies de publicidad ni herramientas de seguimiento comportamental.
+        El panel administrativo utiliza una cookie técnica de sesión, protegida y de acceso exclusivo del equipo de la
+        tienda. No utilizamos cookies de publicidad ni herramientas de seguimiento comportamental.
       </p>
 
       <h2>Conservación y seguridad</h2>
       <p>
         Conservamos la información relacionada con pedidos durante el tiempo necesario para prestar el servicio,
         atender reclamaciones y cumplir obligaciones legales. Aplicamos medidas razonables para protegerla y limitamos
-        su acceso a quienes la necesitan para atenderte.
+        su acceso a quienes la necesitan para atenderte. Los pedidos se guardan en un almacén privado y solo pueden
+        consultarse desde el panel administrativo autenticado. La bolsa de compras se conserva únicamente en tu
+        navegador hasta que la vacías o limpias los datos del sitio.
       </p>
 
       <h2>Tus derechos</h2>

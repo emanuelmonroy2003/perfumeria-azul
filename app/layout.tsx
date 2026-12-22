@@ -4,6 +4,10 @@ import "./globals.css";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://perfumeria-azul.vercel.app";
 
+// El catálogo, los pedidos y la configuración viven en Vercel Blob y deben leerse
+// siempre del origen, nunca de la caché de datos de Next.js.
+export const fetchCache = "force-no-store";
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
