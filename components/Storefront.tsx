@@ -22,7 +22,6 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import AromaQuiz from "@/components/AromaQuiz";
 import {
   familyFilters,
   findOption,
@@ -456,7 +455,6 @@ export default function Storefront({ initialProducts, settings, categories, subc
 
           <nav className="desktopNav" aria-label="Navegación principal">
             <a href="#coleccion">Colección</a>
-            <a href="#encuentra-tu-aroma">Tu aroma</a>
             <a href="#esencia">Nuestra esencia</a>
             <a href="#ritual">El ritual</a>
           </nav>
@@ -524,9 +522,6 @@ export default function Storefront({ initialProducts, settings, categories, subc
               <a href="#coleccion" onClick={() => setMenuOpen(false)}>
                 <span>01</span> Colección <ArrowRight size={17} />
               </a>
-              <a href="#encuentra-tu-aroma" onClick={() => setMenuOpen(false)}>
-                <span>02</span> Encuentra tu aroma <ArrowRight size={17} />
-              </a>
               <a href="#esencia" onClick={() => setMenuOpen(false)}>
                 <span>03</span> Nuestra esencia <ArrowRight size={17} />
               </a>
@@ -551,31 +546,28 @@ export default function Storefront({ initialProducts, settings, categories, subc
             <div className="heroCopy">
               <span className="eyebrow heroEyebrow">
                 <span className="eyebrowLine" aria-hidden="true" />
-                PERFUMERÍA DE AUTOR
+                PERFUMERÍA AZUL
                 <Sparkles size={13} aria-hidden="true" />
               </span>
               <h1>
-                El arte de
-                <em>estar presente.</em>
+                Encuentra tu
+                <em>fragancia ideal.</em>
               </h1>
               <p className="heroLead">
-                Fragancias que no piden permiso. Se quedan en la memoria, en la piel y en cada abrazo.
-                <strong> Descubre tu nueva firma olfativa.</strong>
+                Originales, réplicas 1.1 y perfumes clásicos preparados.
+                <strong> Calidad y opciones para cada estilo.</strong>
               </p>
               <div className="heroActions">
                 <a className="btn btnPrimary" href="#coleccion">
                   Explorar la colección <ArrowRight size={17} />
                 </a>
-                <a className="btn btnText" href="#encuentra-tu-aroma">
-                  <Sparkles size={15} /> Encontrar mi aroma
-                </a>
               </div>
               <div className="heroMeta" aria-label="Características de la colección">
                 <span>
-                  <Check size={13} /> Concentraciones de autor
+                  <Check size={13} /> Opciones de calidad
                 </span>
                 <span>
-                  <Check size={13} /> Ingredientes seleccionados
+                  <Check size={13} /> Pagos a 2 cuotas quincenales
                 </span>
                 <span>
                   <Check size={13} /> Envíos a toda Colombia
@@ -583,31 +575,42 @@ export default function Storefront({ initialProducts, settings, categories, subc
               </div>
             </div>
 
-            <div className="heroVisual" aria-label="Azul Nº 01, Eau de Parfum">
+            <div className="heroVisual" aria-label="Perfumes disponibles en Perfumería Azul">
               <div className="heroHalo" aria-hidden="true" />
-              <div className="heroOrbit" aria-hidden="true" />
-              <span className="heroGiantWord" aria-hidden="true">
-                Azul
-              </span>
-              <div className="heroSeal" aria-hidden="true">
-                <small>Nº</small>
-                <b>01</b>
-                <span>SIGNATURE</span>
+              <span className="heroGiantWord" aria-hidden="true">AZUL</span>
+              <div className="heroOfferList">
+                <article className="heroOfferCard">
+                  <span className="heroOfferNumber">01</span>
+                  <div>
+                    <small>CALIDAD Y AUTENTICIDAD</small>
+                    <h2>Perfumes totalmente originales</h2>
+                    <p>Club de Nuit · Ameer Al Oud · Bad Boy · 212 VIP Black</p>
+                    <b>Manejamos cantidades de 100 ml</b>
+                  </div>
+                </article>
+                <article className="heroOfferCard">
+                  <span className="heroOfferNumber">02</span>
+                  <div>
+                    <small>CALIDAD PREMIUM</small>
+                    <h2>Réplicas 1.1</h2>
+                    <p>Fahrenheit · Nautica Voyage · Tommy · Invictus</p>
+                    <b>Aroma muy cercano al original · 100 ml</b>
+                  </div>
+                </article>
+                <article className="heroOfferCard">
+                  <span className="heroOfferNumber">03</span>
+                  <div>
+                    <small>MUY BUENA CALIDAD · EXCELENTE PRECIO</small>
+                    <h2>Perfumes clásicos preparados</h2>
+                    <p>En el envase que desees</p>
+                    <b>30 ml · 50 ml · 100 ml</b>
+                  </div>
+                </article>
+                <div className="heroPaymentInfo">
+                  <strong>Precios de contado · Pagos a 2 cuotas quincenales</strong>
+                  <span>No aplica para preparados</span>
+                </div>
               </div>
-              <img
-                className="heroBottle"
-                src="/products/azul-no-01.svg"
-                alt="Frasco azul tinta de Azul Nº 01 con tapa dorada"
-                width={900}
-                height={1100}
-              />
-              <div className="heroNotes">
-                <small>NOTAS PRINCIPALES</small>
-                <p>Bergamota · Sal marina · Cedro</p>
-              </div>
-              <span className="heroEdition" aria-hidden="true">
-                EAU DE PARFUM · AZUL Nº 01
-              </span>
             </div>
           </div>
           <a className="heroScroll" href="#coleccion" aria-label="Bajar a la colección">
@@ -640,12 +643,6 @@ export default function Storefront({ initialProducts, settings, categories, subc
                   <br />
                   versión de <em>ti.</em>
                 </h2>
-              </div>
-              <div className="sectionHeaderAside">
-                <p>
-                  Ocho creaciones, cuatro familias olfativas y una misma obsesión: que te recuerden por cómo hueles.
-                </p>
-                <span>AZUL · COLECCIÓN 2026</span>
               </div>
             </div>
 
@@ -854,20 +851,9 @@ export default function Storefront({ initialProducts, settings, categories, subc
               </div>
             )}
 
-            <div className="collectionFootnote" data-reveal>
-              <span>
-                <Leaf size={17} /> ¿No sabes cuál elegir? Prueba el test olfativo.
-              </span>
-              <a href="#encuentra-tu-aroma">
-                Encontrar mi aroma <ArrowRight size={15} />
-              </a>
-            </div>
           </div>
         </section>
 
-        {products.some((product) => product.family !== "sets") && (
-          <AromaQuiz onViewProduct={openDetail} products={products} />
-        )}
 
         <section id="esencia" className="storySection section">
           <div className="container storyGrid">
@@ -971,7 +957,7 @@ export default function Storefront({ initialProducts, settings, categories, subc
                   <Heart size={22} />
                 </div>
                 <h3>Encuentra tu favorito</h3>
-                <p>Explora la colección o haz el test olfativo y guarda tus favoritos en la bolsa.</p>
+                <p>Explora la colección y guarda tus favoritos en la bolsa.</p>
               </article>
               <article data-reveal>
                 <span className="ritualNumber">02</span>
@@ -996,8 +982,8 @@ export default function Storefront({ initialProducts, settings, categories, subc
                 <span>¿TU PRIMERA VEZ EN AZUL?</span>
                 <h3>Deja que tu intuición te guíe.</h3>
               </div>
-              <a className="btn btnPrimary" href="#encuentra-tu-aroma">
-                <Sparkles size={16} /> Hacer el test olfativo
+              <a className="btn btnPrimary" href="#coleccion">
+                <ArrowRight size={16} /> Explorar la colección
               </a>
             </div>
           </div>
@@ -1018,7 +1004,6 @@ export default function Storefront({ initialProducts, settings, categories, subc
               <div>
                 <span>EXPLORAR</span>
                 <a href="#coleccion">La colección</a>
-                <a href="#encuentra-tu-aroma">Test olfativo</a>
                 <a href="#esencia">Nuestra esencia</a>
                 <a href="#ritual">Cómo comprar</a>
               </div>
