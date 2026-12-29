@@ -5,9 +5,9 @@ import {
   ADMIN_SESSION_TTL_SECONDS,
   createAdminSessionToken,
   isAuthConfigured,
-  verifyAdminCredentials,
+  verifyAdminPassword,
 } from "@/lib/auth";
-import { StoreError } from "@/lib/store";
+import { getAdminUserPasswordHash, StoreError } from "@/lib/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,7 +42,13 @@ export async function POST(request: NextRequest) {
       );
     }
     const body = (await readJsonBody(request)) as { username?: unknown; password?: unknown };
-    if (!verifyAdminCredentials(body.username, body.password)) {
+    const username = typeof body.username === "string" ? body.username : "";
+    const userPasswordHash = await getAdminUserPasswordHash(
+      username,
+      process.env.ADMIN_USERNAME,
+      process.env.ADMIN_PASSWORD_HASH,
+    );
+    if (!verifyAdminPassword(body.password, userPasswordHash)) {
       const next =
         current && current.resetAt > now
           ? { count: current.count + 1, resetAt: current.resetAt }

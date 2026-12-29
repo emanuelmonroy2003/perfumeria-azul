@@ -1,6 +1,7 @@
 import { createHmac, scryptSync, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import type { NextRequest } from "next/server";
+import { isDataStorageReady } from "@/lib/store";
 
 export const ADMIN_COOKIE_NAME = "azul_admin_session";
 export const ADMIN_SESSION_TTL_SECONDS = 60 * 60 * 8;
@@ -12,7 +13,7 @@ function sessionSecret(): string | null {
 
 function passwordHash(): string | null {
   const hash = process.env.ADMIN_PASSWORD_HASH;
-  return hash && hash.startsWith("scrypt:") ? hash : null;
+  return hash && /^scrypt:[a-f0-9]{32}:[a-f0-9]{128}$/i.test(hash) ? hash : null;
 }
 
 function adminUsername(): string | null {
@@ -21,12 +22,21 @@ function adminUsername(): string | null {
 }
 
 export function isAuthConfigured(): boolean {
-  return Boolean(sessionSecret() && passwordHash() && adminUsername());
+  return Boolean(sessionSecret() && isDataStorageReady());
 }
 
-export function verifyAdminPassword(password: unknown): boolean {
+export function getAuthConfigurationStatus() {
+  return {
+    bootstrapUsername: Boolean(adminUsername()),
+    bootstrapPasswordHash: Boolean(passwordHash()),
+    sessionSecret: Boolean(sessionSecret()),
+    dataStorage: isDataStorageReady(),
+  };
+}
+
+export function verifyAdminPassword(password: unknown, storedHash?: string | null): boolean {
   if (typeof password !== "string" || !password) return false;
-  const stored = passwordHash();
+  const stored = storedHash === undefined ? passwordHash() : storedHash;
   if (!stored) return false;
   const [, salt, expectedHex] = stored.split(":");
   if (!salt || !expectedHex) return false;
@@ -37,14 +47,6 @@ export function verifyAdminPassword(password: unknown): boolean {
   } catch {
     return false;
   }
-}
-
-export function verifyAdminCredentials(username: unknown, password: unknown): boolean {
-  const expectedUsername = adminUsername();
-  const usernameMatches =
-    typeof username === "string" && Boolean(expectedUsername) && username.trim() === expectedUsername;
-  const passwordMatches = verifyAdminPassword(password);
-  return usernameMatches && passwordMatches;
 }
 
 function signPayload(payload: string, secret: string): string {

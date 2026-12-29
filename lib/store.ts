@@ -105,6 +105,15 @@ export type PaymentRecord = {
   createdAt: string;
 };
 
+export type AdminUserRecord = {
+  id: string;
+  username: string;
+  passwordHash: string;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type Category = {
   id: string;
   name: string;
@@ -157,8 +166,9 @@ export type Purchase = {
 };
 
 type AzulDatabase = {
-  version: 3;
+  version: 4;
   updatedAt: string;
+  adminUsers: AdminUserRecord[];
   products: Product[];
   settings: StoreSettings;
   customers: Customer[];
@@ -732,8 +742,9 @@ function assignDefaultCategories(products: Product[], subcategories: Subcategory
 function seedDatabase(): AzulDatabase {
   const seeded = seedCategoryData();
   return {
-    version: 3,
+    version: 4,
     updatedAt: new Date().toISOString(),
+    adminUsers: [],
     products: assignDefaultCategories(seedProductsForStorage(), seeded.subcategories),
     settings: seedSettingsForStorage(),
     customers: [],
@@ -792,8 +803,21 @@ function normalizeDatabase(raw: unknown): AzulDatabase {
     ? incomingProducts
     : assignDefaultCategories(incomingProducts, subcategories);
   return {
-    version: 3,
+    version: 4,
     updatedAt: typeof value.updatedAt === "string" ? value.updatedAt : new Date().toISOString(),
+    adminUsers: Array.isArray(value.adminUsers)
+      ? value.adminUsers.filter((user): user is AdminUserRecord => {
+          return Boolean(
+            user &&
+              typeof user.id === "string" &&
+              typeof user.username === "string" &&
+              typeof user.passwordHash === "string" &&
+              typeof user.active === "boolean" &&
+              typeof user.createdAt === "string" &&
+              typeof user.updatedAt === "string",
+          );
+        })
+      : [],
     products: productsWithCategories.map((product) => ({
       ...product,
       categoryId: product.categoryId ?? null,
@@ -879,8 +903,9 @@ async function migrateLegacyData(): Promise<AzulDatabase> {
   }
   const seededCategories = seedCategoryData();
   return {
-    version: 3,
+    version: 4,
     updatedAt: new Date().toISOString(),
+    adminUsers: [],
     products: assignDefaultCategories(products, seededCategories.subcategories),
     settings,
     customers,
@@ -930,6 +955,51 @@ async function mutateDatabase<T>(mutator: (db: AzulDatabase) => T | Promise<T>):
     }
   }
   throw new StoreError("La tienda está recibiendo varias operaciones al mismo tiempo. Intenta nuevamente.", 409);
+}
+
+export async function getAdminUserPasswordHash(
+  username: string,
+  bootstrapUsername?: string,
+  bootstrapPasswordHash?: string,
+): Promise<string | null> {
+  const normalizedUsername = username.trim().toLocaleLowerCase("es");
+  if (!normalizedUsername) return null;
+
+  let loaded = await loadDatabase();
+  if (!loaded.storage) throw new StoreError("El almacenamiento de usuarios no está configurado.", 503);
+
+  if (
+    loaded.db.adminUsers.length === 0 &&
+    bootstrapUsername?.trim() &&
+    bootstrapPasswordHash &&
+    /^scrypt:[a-f0-9]{32}:[a-f0-9]{128}$/i.test(bootstrapPasswordHash)
+  ) {
+    const now = new Date().toISOString();
+    await mutateDatabase((db) => {
+      if (db.adminUsers.length === 0) {
+        db.adminUsers.push({
+          id: newId("adm"),
+          username: bootstrapUsername.trim(),
+          passwordHash: bootstrapPasswordHash,
+          active: true,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+    });
+    loaded = await loadDatabase();
+  }
+
+  if (loaded.db.adminUsers.length === 0) {
+    throw new StoreError(
+      "Aún no hay un usuario administrador. Configura ADMIN_USERNAME y ADMIN_PASSWORD_HASH para crear la primera cuenta.",
+      503,
+    );
+  }
+
+  return loaded.db.adminUsers.find(
+    (user) => user.active && user.username.trim().toLocaleLowerCase("es") === normalizedUsername,
+  )?.passwordHash ?? null;
 }
 
 export async function getAdminData(): Promise<AdminData> {

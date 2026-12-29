@@ -59,8 +59,9 @@ export default function AdminLoginForm({ configured }: { configured: boolean }) 
             <div className="adminLoginWarning" role="alert">
               <ShieldCheck size={17} />
               <p>
-                El acceso aún no está configurado en el servidor. Añade <code>ADMIN_USERNAME</code>,{" "}
-                <code>ADMIN_PASSWORD_HASH</code> y <code>ADMIN_SESSION_SECRET</code> en Vercel.
+                El acceso aún no está configurado. Verifica <code>AZUL_DATA_READ_WRITE_TOKEN</code> y{" "}
+                <code>ADMIN_SESSION_SECRET</code>. Para crear el primer usuario, configura también{" "}
+                <code>ADMIN_USERNAME</code> y <code>ADMIN_PASSWORD_HASH</code>.
               </p>
             </div>
           )}
