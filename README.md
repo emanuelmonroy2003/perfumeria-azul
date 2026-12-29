@@ -77,6 +77,7 @@ pnpm start
 | `NEXT_PUBLIC_SITE_URL` | URL pública absoluta para metadatos, Open Graph, robots y sitemap. En producción: `https://perfumeria-azul.vercel.app`. |
 | `AZUL_DATA_READ_WRITE_TOKEN` | Token del Blob privado. Lo inyecta Vercel al conectar el almacén `azul-datos` con el prefijo `AZUL_DATA`. |
 | `AZUL_MEDIA_READ_WRITE_TOKEN` | Token del Blob público de imágenes. Lo inyecta Vercel al conectar `azul-imagenes` con el prefijo `AZUL_MEDIA`. |
+| `ADMIN_USERNAME` | Usuario para iniciar sesión en `/admin`. |
 | `ADMIN_PASSWORD_HASH` | Hash `scrypt:<salt>:<derived>` de la contraseña administrativa. Nunca guardes la contraseña en el repositorio. |
 | `ADMIN_SESSION_SECRET` | Secreto aleatorio de al menos 32 caracteres para firmar la cookie de sesión. |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | Opcional y heredado. Solo se usa como número inicial si aún no existe configuración guardada. El número operativo se gestiona desde `/admin` → Ajustes. |
@@ -97,7 +98,7 @@ pnpm admin:hash
 Remove-Item Env:ADMIN_NEW_PASSWORD
 ```
 
-Después actualiza `ADMIN_PASSWORD_HASH` en Vercel para Production, Preview y Development. No hay una contraseña por defecto en el código.
+Después actualiza `ADMIN_PASSWORD_HASH` en Vercel para Production, Preview y Development. Configura también `ADMIN_USERNAME` en esos entornos. No hay credenciales por defecto en el código.
 
 ## Panel administrativo
 
@@ -118,7 +119,7 @@ Rutas principales:
 
 - `/admin` exige sesión; las rutas `/api/admin/*` responden `401` sin cookie válida.
 - La sesión es una cookie HttpOnly, SameSite=Lax y firma HMAC-SHA256 con vencimiento de 8 horas; usa `Secure` cuando el sitio se sirve por HTTPS.
-- La contraseña se verifica con `scrypt` y comparación en tiempo constante.
+- El usuario y la contraseña se validan en el servidor; la contraseña se verifica con `scrypt` y comparación en tiempo constante.
 - El login limita intentos fallidos por IP en memoria de la función (8 intentos / 10 minutos) y aplica una pequeña espera. Los pedidos también tienen un límite básico antiabuso.
 - Los pedidos y la configuración viven en un Blob **privado**; las fotos de productos en un Blob público.
 - Las imágenes aceptan JPG, PNG, WebP o AVIF de hasta 4 MB y solo pueden subirse con sesión administrativa.

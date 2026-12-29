@@ -15,8 +15,13 @@ function passwordHash(): string | null {
   return hash && hash.startsWith("scrypt:") ? hash : null;
 }
 
+function adminUsername(): string | null {
+  const username = process.env.ADMIN_USERNAME?.trim();
+  return username || null;
+}
+
 export function isAuthConfigured(): boolean {
-  return Boolean(sessionSecret() && passwordHash());
+  return Boolean(sessionSecret() && passwordHash() && adminUsername());
 }
 
 export function verifyAdminPassword(password: unknown): boolean {
@@ -32,6 +37,14 @@ export function verifyAdminPassword(password: unknown): boolean {
   } catch {
     return false;
   }
+}
+
+export function verifyAdminCredentials(username: unknown, password: unknown): boolean {
+  const expectedUsername = adminUsername();
+  const usernameMatches =
+    typeof username === "string" && Boolean(expectedUsername) && username.trim() === expectedUsername;
+  const passwordMatches = verifyAdminPassword(password);
+  return usernameMatches && passwordMatches;
 }
 
 function signPayload(payload: string, secret: string): string {

@@ -5,7 +5,7 @@ import {
   ADMIN_SESSION_TTL_SECONDS,
   createAdminSessionToken,
   isAuthConfigured,
-  verifyAdminPassword,
+  verifyAdminCredentials,
 } from "@/lib/auth";
 import { StoreError } from "@/lib/store";
 
@@ -41,15 +41,15 @@ export async function POST(request: NextRequest) {
         { status: 429, headers: { "Retry-After": String(wait) } },
       );
     }
-    const body = (await readJsonBody(request)) as { password?: unknown };
-    if (!verifyAdminPassword(body.password)) {
+    const body = (await readJsonBody(request)) as { username?: unknown; password?: unknown };
+    if (!verifyAdminCredentials(body.username, body.password)) {
       const next =
         current && current.resetAt > now
           ? { count: current.count + 1, resetAt: current.resetAt }
           : { count: 1, resetAt: now + WINDOW_MS };
       attempts.set(key, next);
       await new Promise((resolve) => setTimeout(resolve, 320));
-      return NextResponse.json({ error: "La contraseña no es correcta." }, { status: 401 });
+      return NextResponse.json({ error: "El usuario o la contraseña no son correctos." }, { status: 401 });
     }
     attempts.delete(key);
     const token = createAdminSessionToken(now);

@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowLeft, Eye, EyeOff, LockKeyhole, LogIn, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, LockKeyhole, LogIn, ShieldCheck, Sparkles, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export default function AdminLoginForm({ configured }: { configured: boolean }) {
   const router = useRouter();
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -20,7 +21,7 @@ export default function AdminLoginForm({ configured }: { configured: boolean }) 
       const response = await fetch("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ username, password }),
       });
       const data = (await response.json().catch(() => null)) as { error?: string } | null;
       if (!response.ok) throw new Error(data?.error || "No pudimos iniciar sesión.");
@@ -58,12 +59,27 @@ export default function AdminLoginForm({ configured }: { configured: boolean }) 
             <div className="adminLoginWarning" role="alert">
               <ShieldCheck size={17} />
               <p>
-                El acceso aún no está configurado en el servidor. Añade <code>ADMIN_PASSWORD_HASH</code> y{" "}
-                <code>ADMIN_SESSION_SECRET</code> en Vercel.
+                El acceso aún no está configurado en el servidor. Añade <code>ADMIN_USERNAME</code>,{" "}
+                <code>ADMIN_PASSWORD_HASH</code> y <code>ADMIN_SESSION_SECRET</code> en Vercel.
               </p>
             </div>
           )}
           <form className="adminLoginForm" onSubmit={submit}>
+            <label htmlFor="admin-username">Usuario</label>
+            <div className="adminPasswordWrap">
+              <UserRound size={17} aria-hidden="true" />
+              <input
+                id="admin-username"
+                type="text"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                placeholder="Ingresa tu usuario"
+                autoFocus
+                autoComplete="username"
+                required
+                disabled={busy || !configured}
+              />
+            </div>
             <label htmlFor="admin-password">Contraseña de administración</label>
             <div className="adminPasswordWrap">
               <LockKeyhole size={17} aria-hidden="true" />
@@ -73,7 +89,6 @@ export default function AdminLoginForm({ configured }: { configured: boolean }) 
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="Ingresa tu contraseña"
-                autoFocus
                 autoComplete="current-password"
                 required
                 disabled={busy || !configured}
@@ -91,7 +106,7 @@ export default function AdminLoginForm({ configured }: { configured: boolean }) 
                 {error}
               </p>
             )}
-            <button type="submit" className="adminLoginSubmit" disabled={busy || !password || !configured}>
+            <button type="submit" className="adminLoginSubmit" disabled={busy || !username || !password || !configured}>
               <LogIn size={17} /> {busy ? "Verificando..." : "Entrar al panel"}
             </button>
           </form>
