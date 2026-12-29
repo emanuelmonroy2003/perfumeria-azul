@@ -35,6 +35,8 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
 export type OrderCustomer = {
   name: string;
   phone: string;
+  identificationType: "cedula" | "nit";
+  identificationNumber: string;
   city: string;
   address: string;
   notes: string;
@@ -75,6 +77,7 @@ export type Customer = {
   name: string;
   phone: string;
   document: string;
+  documentType?: "cedula" | "nit";
   country: string;
   city: string;
   address: string;
@@ -774,7 +777,11 @@ function normalizeOrder(raw: Partial<OrderRecord> & { code: string; items: Order
   return {
     code: raw.code,
     items: raw.items.map((item) => ({ ...item })),
-    customer: { ...raw.customer },
+    customer: {
+      ...raw.customer,
+      identificationType: raw.customer.identificationType === "nit" ? "nit" : "cedula",
+      identificationNumber: typeof raw.customer.identificationNumber === "string" ? raw.customer.identificationNumber : "",
+    },
     customerId: raw.customerId ?? null,
     subtotal: typeof raw.subtotal === "number" ? raw.subtotal : raw.total,
     discount: typeof raw.discount === "number" ? raw.discount : 0,
@@ -1082,10 +1089,16 @@ function parseOrderCustomer(raw: unknown): OrderCustomer {
   const item = raw as Record<string, unknown>;
   const name = cleanString(item.name, "Nombre completo", 2, 100);
   const phone = normalizeWhatsApp(item.phone, true);
+  const identificationType = item.identificationType === "nit" ? "nit" : item.identificationType === "cedula" ? "cedula" : null;
+  if (!identificationType) throw new StoreError("Selecciona cédula o NIT como tipo de identificación.");
+  const identificationNumber = typeof item.identificationNumber === "string" ? item.identificationNumber.replace(/\D/g, "") : "";
+  if (!/^\d{5,15}$/.test(identificationNumber)) {
+    throw new StoreError("Escribe un número de cédula o NIT válido (entre 5 y 15 dígitos).");
+  }
   const city = cleanString(item.city, "Ciudad", 2, 80);
   const address = cleanString(item.address, "Dirección de entrega", 5, 250);
   const notes = optionalString(item.notes, 600) ?? "";
-  return { name, phone, city, address, notes };
+  return { name, phone, identificationType, identificationNumber, city, address, notes };
 }
 
 function buildOrderMessage(order: OrderRecord, storeName = "Perfumería Azul"): string {
@@ -1110,6 +1123,7 @@ function buildOrderMessage(order: OrderRecord, storeName = "Perfumería Azul"): 
     "*Datos de entrega*",
     `Nombre: ${order.customer.name}`,
     `WhatsApp: ${order.customer.phone}`,
+    `${order.customer.identificationType === "nit" ? "NIT" : "Cédula"}: ${order.customer.identificationNumber}`,
     `Ciudad: ${order.customer.city}`,
     `Dirección: ${order.customer.address}`,
     order.customer.notes ? `Notas: ${order.customer.notes}` : "",
@@ -1127,7 +1141,8 @@ function upsertCustomerForOrder(db: AzulDatabase, order: OrderRecord, now: strin
       id: newId("cus"),
       name: order.customer.name,
       phone: order.customer.phone,
-      document: "",
+      document: order.customer.identificationNumber,
+      documentType: order.customer.identificationType,
       country: "Colombia",
       city: order.customer.city,
       address: order.customer.address,
@@ -1138,6 +1153,8 @@ function upsertCustomerForOrder(db: AzulDatabase, order: OrderRecord, now: strin
     db.customers.push(customer);
   } else {
     customer.name = order.customer.name || customer.name;
+    customer.document = order.customer.identificationNumber;
+    customer.documentType = order.customer.identificationType;
     customer.city = order.customer.city || customer.city;
     customer.address = order.customer.address || customer.address;
     customer.updatedAt = now;

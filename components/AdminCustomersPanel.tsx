@@ -439,7 +439,9 @@ export default function AdminCustomersPanel({
                   <h3>{customer.name}</h3>
                   <p>
                     {customer.phone && <span><MessageCircle size={12} /> {customer.phone}</span>}
-                    {customer.document && <span>Doc. {customer.document}</span>}
+                    {customer.document && (
+                      <span>{customer.documentType === "nit" ? "NIT" : customer.documentType === "cedula" ? "Cédula" : "Doc."} {customer.document}</span>
+                    )}
                     {customer.city && <span>{customer.city}</span>}
                   </p>
                 </div>
@@ -547,7 +549,9 @@ export default function AdminCustomersPanel({
                 <div className="adminCustomerAvatar large" aria-hidden="true">{selected.name.trim().charAt(0).toUpperCase()}</div>
                 <div>
                   <p><MessageCircle size={13} /> {selected.phone || "Sin teléfono"}</p>
-                  {selected.document && <p>Documento: {selected.document}</p>}
+                  {selected.document && (
+                    <p>{selected.documentType === "nit" ? "NIT" : selected.documentType === "cedula" ? "Cédula" : "Documento"}: {selected.document}</p>
+                  )}
                   <p>{[selected.city, selected.country].filter(Boolean).join(", ") || "Sin ubicación"}</p>
                   {selected.address && <p>{selected.address}</p>}
                   {selected.notes && <p className="adminCustomerNotes">“{selected.notes}”</p>}

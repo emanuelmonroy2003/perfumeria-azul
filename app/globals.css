@@ -3487,6 +3487,7 @@ em {
 }
 
 .formGrid input,
+.formGrid select,
 .formGrid textarea {
   width: 100%;
   border: 1px solid rgba(25, 36, 59, 0.17);
@@ -3505,6 +3506,12 @@ em {
   padding: 0 11px;
 }
 
+.formGrid select {
+  height: 43px;
+  padding: 0 11px;
+  appearance: none;
+}
+
 .formGrid textarea {
   min-height: 75px;
   padding: 9px 11px;
@@ -3519,6 +3526,7 @@ em {
 }
 
 .formGrid input:focus,
+.formGrid select:focus,
 .formGrid textarea:focus {
   border-color: var(--blue);
   background: #fffefb;

@@ -46,6 +46,8 @@ type CartLine = {
 type Customer = {
   name: string;
   phone: string;
+  identificationType: "cedula" | "nit";
+  identificationNumber: string;
   city: string;
   address: string;
   notes: string;
@@ -69,7 +71,15 @@ type StorefrontProps = {
 };
 
 const STORAGE_KEY = "perfumeria-azul-bag-v1";
-const EMPTY_CUSTOMER: Customer = { name: "", phone: "", city: "", address: "", notes: "" };
+const EMPTY_CUSTOMER: Customer = {
+  name: "",
+  phone: "",
+  identificationType: "cedula",
+  identificationNumber: "",
+  city: "",
+  address: "",
+  notes: "",
+};
 
 function productFamilyLabel(product: Product): string {
   return product.olfactiveFamily;
@@ -341,6 +351,7 @@ export default function Storefront({ initialProducts, settings, categories, subc
     if (!cartLines.length || sending) return;
     const name = customer.name.trim();
     const phoneDigits = customer.phone.replace(/\D/g, "");
+    const identificationDigits = customer.identificationNumber.replace(/\D/g, "");
     const city = customer.city.trim();
     const address = customer.address.trim();
     const notes = customer.notes.trim();
@@ -351,6 +362,10 @@ export default function Storefront({ initialProducts, settings, categories, subc
     }
     if (!/^\d{10,15}$/.test(phoneDigits)) {
       setFormError("Escribe un número de WhatsApp válido (entre 10 y 15 dígitos).");
+      return;
+    }
+    if (!/^\d{5,15}$/.test(identificationDigits)) {
+      setFormError("Escribe un número de cédula o NIT válido (entre 5 y 15 dígitos).");
       return;
     }
     if (city.length < 2) {
@@ -374,7 +389,15 @@ export default function Storefront({ initialProducts, settings, categories, subc
             optionId: line.optionId,
             quantity: line.quantity,
           })),
-          customer: { name, phone: phoneDigits, city, address, notes },
+          customer: {
+            name,
+            phone: phoneDigits,
+            identificationType: customer.identificationType,
+            identificationNumber: identificationDigits,
+            city,
+            address,
+            notes,
+          },
         }),
       });
       const data = (await response.json().catch(() => null)) as
@@ -1380,6 +1403,30 @@ export default function Storefront({ initialProducts, settings, categories, subc
                       placeholder="Ej. 300 123 4567"
                       inputMode="tel"
                       autoComplete="tel"
+                      required
+                    />
+                  </label>
+                  <label>
+                    Tipo de identificación <i>*</i>
+                    <select
+                      value={customer.identificationType}
+                      onChange={(event) =>
+                        setCustomer({ ...customer, identificationType: event.target.value as Customer["identificationType"] })
+                      }
+                      required
+                    >
+                      <option value="cedula">Cédula</option>
+                      <option value="nit">NIT</option>
+                    </select>
+                  </label>
+                  <label>
+                    Número de identificación <i>*</i>
+                    <input
+                      value={customer.identificationNumber}
+                      onChange={(event) => setCustomer({ ...customer, identificationNumber: event.target.value })}
+                      placeholder="Número de cédula o NIT"
+                      inputMode="numeric"
+                      autoComplete="off"
                       required
                     />
                   </label>

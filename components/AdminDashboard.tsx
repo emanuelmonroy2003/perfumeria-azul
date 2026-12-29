@@ -1097,6 +1097,11 @@ export default function AdminDashboard({
                             <span>DATOS DE ENTREGA</span>
                             <b>{order.customer.name}</b>
                             <p><MessageCircle size={13} /> {order.customer.phone}</p>
+                            {order.customer.identificationNumber && (
+                              <p>
+                                {order.customer.identificationType === "nit" ? "NIT" : "Cédula"}: {order.customer.identificationNumber}
+                              </p>
+                            )}
                             <p>{order.customer.city} · {order.customer.address}</p>
                             {order.customer.notes && <p className="adminOrderNotes">“{order.customer.notes}”</p>}
                           </div>
